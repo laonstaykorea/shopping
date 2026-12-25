@@ -1,71 +1,20 @@
-const STAY_ADDR = "부산광역시 부산진구 부전동 156-51";
-
-const SHOP_TEXT_DATA = [
-  {
-    name: "롯데백화점 부산본점",
-    category: "백화점",
-    walkTime: "네이버 지도에서 확인",
-    address: "부산광역시 부산진구 가야대로 772",
-    hours: "월~목 10:30~20:00, 금~일 10:30~20:30",
-    closedDay: "고정 휴무일 미등록 (점포 공지 확인)",
-    feature: "대형 백화점 인프라와 브랜드 구성"
-  },
-  {
-    name: "트레이더스 홀세일 클럽 서면점",
-    category: "할인매장",
-    walkTime: "네이버 지도에서 확인",
-    address: "부산광역시 부산진구 시민공원로 31",
-    hours: "화~일 10:00~23:00",
-    closedDay: "매주 월요일",
-    feature: "창고형 할인매장 형태의 대용량·생활용품 구성"
-  },
-  {
-    name: "부전시장",
-    category: "시장",
-    walkTime: "네이버 지도에서 확인",
-    address: "부산광역시 부산진구 중앙대로783번길 23",
-    hours: "매일 06:00~19:00",
-    closedDay: "고정 휴무일 미등록 (점포별 상이)",
-    feature: "실내·외가 결합된 전통 장보기 시장"
-  },
-  {
-    name: "서면지하도상가 서면몰",
-    category: "시장",
-    walkTime: "네이버 지도에서 확인",
-    address: "부산광역시 부산진구 중앙대로 지하 717",
-    hours: "매일 10:00~22:00",
-    closedDay: "고정 휴무일 미등록",
-    feature: "지하 연결 동선과 소규모 점포 밀집"
-  },
-  {
-    name: "옵젵상가 서면점",
-    category: "특색상점",
-    walkTime: "네이버 지도에서 확인",
-    address: "부산광역시 부산진구 전포대로209번길 11",
-    hours: "매일 12:00~20:00",
-    closedDay: "고정 휴무일 미등록",
-    feature: "창작자 굿즈 및 소품 위주 큐레이션"
-  },
-  {
-    name: "오월상점 부산전포점 maystore SELECT SHOP",
-    category: "특색상점",
-    walkTime: "네이버 지도에서 확인",
-    address: "부산광역시 부산진구 전포대로209번길 9",
-    hours: "미확인",
-    closedDay: "미확인",
-    feature: "셀렉트 숍 콘셉트 잡화·소품 구성"
-  },
-  {
-    name: "띵스오브노트 전포점",
-    category: "특색상점",
-    walkTime: "네이버 지도에서 확인",
-    address: "부산광역시 부산진구 서전로58번길 6 1층",
-    hours: "매일 12:00~20:00",
-    closedDay: "고정 휴무일 미등록",
-    feature: "지류·문구 중심 디자인 소품 매장"
-  }
-];
-
-function naverSearchUrl(shop) {
-  return "https://map.naver.com/p/search/" + encodeURIComponent(`${shop.name} ${shop.address}`);
+{
+  id: "o1",
+  name: "올리브영 서면 타운",
+  category: "특색상점",
+  walkTime: "네이버 지도에서 확인",
+  address: "부산광역시 부산진구 중앙대로 704-1 1F-2F",
+  hours: "매일 10:00~23:00",
+  closedDay: "고정 휴무일 미등록",
+  feature: "1~2층 대형 구성, 외국인 선물용 K-뷰티·스킨케어"
+},
+{
+  id: "da2",
+  name: "다이소 부산서면2호점",
+  category: "할인매장",
+  walkTime: "네이버 지도에서 확인",
+  address: "부산광역시 부산진구 중앙대로 693 1F-4F",
+  hours: "매일 10:00~22:00",
+  closedDay: "고정 휴무일 미등록",
+  feature: "1~4층 대형 매장, 가성비 기념품·여행용품 다량 보유"
 }
