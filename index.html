@@ -151,12 +151,49 @@
     .layout {
       max-width: 1400px;
       margin: 0 auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+      display: flex;
+      flex-direction: column;
       gap: 16px;
       padding: 16px;
     }
+    .map-panel {
+      order: 1;
+      height: 440px;
+      min-height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #faf7f2;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .map-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .stay-pill-btn {
+      border: 1px solid var(--stay-bg);
+      background: var(--stay-bg);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stay-pill-btn.secondary { background: #fff; color: var(--stay-bg); }
+    .stay-pill-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #map { flex: 1; width: 100%; min-height: 280px; }
     .cards {
+      order: 2;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
       gap: 14px;
@@ -228,43 +265,6 @@
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn.route { background: var(--naver-bg); border-color: var(--naver-dark); color: #fff; font-weight: 700; }
     .btn.google { background: var(--google-bg); border-color: var(--google-dark); color: #fff; font-weight: 600; }
-    .map-panel {
-      position: sticky;
-      top: 122px;
-      height: calc(100vh - 146px);
-      min-height: 440px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      background: var(--surface);
-      display: flex;
-      flex-direction: column;
-    }
-    .map-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background: #faf7f2;
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-    }
-    .map-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .stay-pill-btn {
-      border: 1px solid var(--stay-bg);
-      background: var(--stay-bg);
-      color: #fff;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .stay-pill-btn.secondary { background: #fff; color: var(--stay-bg); }
-    .stay-pill-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    #map { flex: 1; width: 100%; min-height: 300px; }
     .stay-pin-wrap { display: flex; flex-direction: column; align-items: center; }
     .stay-pin {
       background: var(--stay-bg);
@@ -302,8 +302,7 @@
     }
     .toast.show { opacity: 1; }
     @media (max-width: 960px) {
-      .layout { grid-template-columns: 1fr; }
-      .map-panel { position: static; height: 400px; }
+      .map-panel { height: 340px; }
     }
   </style>
 </head>
@@ -350,7 +349,6 @@
   </header>
 
   <main class="layout">
-    <section class="cards" id="cardsGrid"></section>
     <aside class="map-panel">
       <div class="map-toolbar">
         <span id="mapStatusText">라온스테이 서면 좌표 로딩 중...</span>
@@ -362,14 +360,15 @@
       </div>
       <div id="map"></div>
     </aside>
+    <section class="cards" id="cardsGrid"></section>
   </main>
 
   <div id="toast" class="toast"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const STORAGE_KEY = "laonstay_seomyeon_pin_v1";
-    const DEFAULT_STAY = { lat: 35.1575, lng: 129.0592 };
+    const STORAGE_KEY = "laonstay_seomyeon_pin_v2";
+    const DEFAULT_STAY = { lat: 35.1578, lng: 129.0604 };
 
     function loadSavedStay() {
       try {
@@ -407,16 +406,13 @@
         closedNotice: "휴무일 주의: 칩을 누르면 월요일 휴무·주의 매장 또는 일요일 영업 매장으로 바로 필터링됩니다.",
         chipMon: "월요일: 트레이더스·롯데(월1회)·전포 편집숍 일부",
         chipSun: "일요일: 서면시장·크레타 휴무 (일요일 영업 보기)",
-        toastMonOn: "월요일 휴무·주의 매장 필터 적용",
-        toastSunOn: "일요일 영업 매장 필터 적용",
-        toastFilterOff: "휴무일 필터 해제",
         all: "전체 (16)", dept: "백화점", wh: "할인·창고형", mkt: "전통시장", shop: "편집숍·독립서점", sun: "일요일 영업",
         sort100: "Google 100+ 정렬", searchPh: "상점명, 휴무일, 주소 검색",
         reviews: "Google 리뷰", hours: "영업시간", closedLabel: "휴무일",
         copyName: "검색어 복사", copyAddr: "주소 복사", naver: "네이버지도", naverRoute: "숙소 출발 길찾기", googlePlace: "구글지도 보기", webSearch: "웹 검색",
         copied: "클립보드에 복사되었습니다.",
         pinSaved: "숙소 핀 좌표가 저장되었습니다.",
-        pinReset: "기본 좌표(35.1575, 129.0592)로 복원했습니다.",
+        pinReset: "기본 좌표(35.1578, 129.0604)로 복원했습니다.",
         kakaoBanner: "카카오톡 인앱 브라우저에서는 지도 앱 실행이 제한될 수 있습니다.",
         openExternal: "외부 브라우저로 열기",
         statusOpen: "영업 예정", statusWarn: "변동 확인", statusOff: "정기휴무 유의",
@@ -430,7 +426,6 @@
         closedNotice: "Closure alert: Click a chip to filter Monday-closure stores or Sunday-open spots.",
         chipMon: "Mon: Traders, Lotte (1x/mo), some Jeonpo shops",
         chipSun: "Sun: Seomyeon Market & Creta closed (Open Sunday)",
-        toastMonOn: "Filtered Monday-closure / watch stores", toastSunOn: "Filtered Sunday-open stores", toastFilterOff: "Cleared day filter",
         all: "All (16)", dept: "Dept. Stores", wh: "Warehouse", mkt: "Markets", shop: "Select & Bookstores", sun: "Open Sundays",
         sort100: "Google 100+ Sort", searchPh: "Search name, closed day, address",
         reviews: "Google Reviews", hours: "Hours", closedLabel: "Closed",
@@ -448,7 +443,6 @@
         closedNotice: "休息日提示：点击标签可筛选周一休息/需留意门店或周日营业门店。",
         chipMon: "周一：Traders、乐天（月1次）、田浦部分买手店",
         chipSun: "周日：西面市场、Creta 休息（看周日营业）",
-        toastMonOn: "已筛选周一休息/需留意门店", toastSunOn: "已筛选周日营业门店", toastFilterOff: "已取消日期筛选",
         all: "全部 (16)", dept: "百货商场", wh: "折扣仓储", mkt: "传统市场", shop: "买手店·独立书店", sun: "周日营业",
         sort100: "Google 100+ 排序", searchPh: "搜索店名、休息日或地址",
         reviews: "Google 评论", hours: "营业时间", closedLabel: "休息日",
@@ -466,7 +460,6 @@
         closedNotice: "公休日提醒：點擊標籤可篩選週一公休/需留意店家或週日營業店家。",
         chipMon: "週一：Traders、樂天（月1次）、田浦部分選物店",
         chipSun: "週日：西面市場、Creta 公休（看週日營業）",
-        toastMonOn: "已篩選週一公休/需留意店家", toastSunOn: "已篩選週日營業店家", toastFilterOff: "已取消日期篩選",
         all: "全部 (16)", dept: "百貨商場", wh: "折扣倉儲", mkt: "傳統市場", shop: "選物店·獨立書店", sun: "週日營業",
         sort100: "Google 100+ 排序", searchPh: "搜尋店名、公休日或地址",
         reviews: "Google 評論", hours: "營業時間", closedLabel: "公休日",
@@ -484,7 +477,6 @@
         closedNotice: "定休日注意：チップを押すと月曜定休・要注意店舗や日曜営業店舗で絞り込みます。",
         chipMon: "月曜：Traders・ロッテ（月1回）・田浦一部ショップ",
         chipSun: "日曜：西面市場・Creta定休（日曜営業を表示）",
-        toastMonOn: "月曜定休・要注意店舗で絞り込みました", toastSunOn: "日曜営業店舗で絞り込みました", toastFilterOff: "曜日フィルターを解除しました",
         all: "すべて (16)", dept: "百貨店", wh: "倉庫・割引", mkt: "伝統市場", shop: "セレクト・独立書店", sun: "日曜営業",
         sort100: "Google 100+ 並び替え", searchPh: "店名・定休日・住所検索",
         reviews: "Googleレビュー", hours: "営業時間", closedLabel: "定休日",
