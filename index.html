@@ -1,270 +1,71 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>라온스테이 서면 | 서면 쇼핑 가이드</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    :root{--bg:#F6F1EA;--card:#FFFFFF;--tx:#2C2119;--mu:#766658;--ac:#9E6D3B;--dk:#4A3525;--bd:#E5DACA;--stay:#B34535}
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:"Noto Sans KR",-apple-system,sans-serif;background:var(--bg);color:var(--tx)}
-    .wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;gap:12px;padding:14px}
-    .head{background:var(--dk);color:#FFF;padding:16px;border-radius:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-    .head h1{font-size:19px;margin-bottom:4px}
-    .head p{font-size:12px;opacity:.88}
-    .focus-btn{border:none;background:var(--stay);color:#FFF;padding:9px 12px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-    .tabs{display:flex;gap:6px;flex-wrap:wrap}
-    .tab{border:1px solid var(--bd);background:#FFF;color:var(--tx);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
-    .tab.active{background:var(--dk);color:#FFF;border-color:var(--dk)}
-    .map-box{position:relative;width:100%;height:320px;border-radius:18px;border:1px solid var(--bd);overflow:hidden;background:#EAE3D9}
-    #map{width:100%;height:100%}
-    .pin-stay{position:relative;display:inline-flex;align-items:center;gap:4px;background:var(--stay);color:#FFF;border:2.5px solid #FFF;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-    .pin-stay::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border-width:7px 6px 0 6px;border-style:solid;border-color:#FFF transparent transparent transparent}
-    .pin-shop{background:var(--dk);color:#FFF;border:2px solid #FFF;border-radius:999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.22)}
-    .coord-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#FFF;border:1px solid var(--bd);border-radius:12px;padding:9px 12px;font-size:11.5px;color:var(--mu)}
-    .coord-bar button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:5px 9px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer}
-    .list{display:flex;flex-direction:column;gap:9px}
-    .item{background:var(--card);border:1px solid var(--bd);border-radius:15px;padding:13px 14px;cursor:pointer}
-    .item.active{border-color:var(--ac);box-shadow:0 0 0 2px rgba(158,109,59,.18)}
-    .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .name{font-size:14.5px;font-weight:700}
-    .cat{font-size:11px;color:var(--ac);background:#F3E9DC;padding:3px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
-    .addr{font-size:12px;color:var(--mu);margin-top:4px}
-    .map-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-    .map-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:700;color:#FFF}
-    .map-btn.naver{background:#03C75A}
-    .map-btn.google{background:#4285F4}
-    .badge{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:4px;background:rgba(255,255,255,.25);font-size:10.5px;font-weight:800}
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header class="head">
-      <div>
-        <h1>서면 쇼핑 가이드</h1>
-        <p>백화점 · 할인매장 · 시장 · 특색상점</p>
-      </div>
-      <button type="button" class="focus-btn" id="focusStayBtn">라온스테이 위치</button>
-    </header>
+const STAY_ADDR = "부산광역시 부산진구 부전동 156-51";
 
-    <nav class="tabs" id="catTabs">
-      <button type="button" class="tab active" data-cat="ALL">전체</button>
-      <button type="button" class="tab" data-cat="백화점">백화점</button>
-      <button type="button" class="tab" data-cat="할인매장">할인매장</button>
-      <button type="button" class="tab" data-cat="시장">시장</button>
-      <button type="button" class="tab" data-cat="특색상점">특색상점</button>
-    </nav>
+const SHOP_TEXT_DATA = [
+  {
+    name: "롯데백화점 부산본점",
+    category: "백화점",
+    walkTime: "네이버 지도에서 확인",
+    address: "부산광역시 부산진구 가야대로 772",
+    hours: "월~목 10:30~20:00, 금~일 10:30~20:30",
+    closedDay: "고정 휴무일 미등록 (점포 공지 확인)",
+    feature: "대형 백화점 인프라와 브랜드 구성"
+  },
+  {
+    name: "트레이더스 홀세일 클럽 서면점",
+    category: "할인매장",
+    walkTime: "네이버 지도에서 확인",
+    address: "부산광역시 부산진구 시민공원로 31",
+    hours: "화~일 10:00~23:00",
+    closedDay: "매주 월요일",
+    feature: "창고형 할인매장 형태의 대용량·생활용품 구성"
+  },
+  {
+    name: "부전시장",
+    category: "시장",
+    walkTime: "네이버 지도에서 확인",
+    address: "부산광역시 부산진구 중앙대로783번길 23",
+    hours: "매일 06:00~19:00",
+    closedDay: "고정 휴무일 미등록 (점포별 상이)",
+    feature: "실내·외가 결합된 전통 장보기 시장"
+  },
+  {
+    name: "서면지하도상가 서면몰",
+    category: "시장",
+    walkTime: "네이버 지도에서 확인",
+    address: "부산광역시 부산진구 중앙대로 지하 717",
+    hours: "매일 10:00~22:00",
+    closedDay: "고정 휴무일 미등록",
+    feature: "지하 연결 동선과 소규모 점포 밀집"
+  },
+  {
+    name: "옵젵상가 서면점",
+    category: "특색상점",
+    walkTime: "네이버 지도에서 확인",
+    address: "부산광역시 부산진구 전포대로209번길 11",
+    hours: "매일 12:00~20:00",
+    closedDay: "고정 휴무일 미등록",
+    feature: "창작자 굿즈 및 소품 위주 큐레이션"
+  },
+  {
+    name: "오월상점 부산전포점 maystore SELECT SHOP",
+    category: "특색상점",
+    walkTime: "네이버 지도에서 확인",
+    address: "부산광역시 부산진구 전포대로209번길 9",
+    hours: "미확인",
+    closedDay: "미확인",
+    feature: "셀렉트 숍 콘셉트 잡화·소품 구성"
+  },
+  {
+    name: "띵스오브노트 전포점",
+    category: "특색상점",
+    walkTime: "네이버 지도에서 확인",
+    address: "부산광역시 부산진구 서전로58번길 6 1층",
+    hours: "매일 12:00~20:00",
+    closedDay: "고정 휴무일 미등록",
+    feature: "지류·문구 중심 디자인 소품 매장"
+  }
+];
 
-    <div class="map-box"><div id="map"></div></div>
-
-    <div class="coord-bar">
-      <span id="stayCoordText">라온스테이 좌표: 35.158600, 129.060000</span>
-      <button type="button" id="resetCoordBtn">기본값 복원</button>
-    </div>
-
-    <main class="list" id="shopList"></main>
-  </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const STORAGE_KEY = "laonstay_stay_coord_v1";
-    const DEFAULT_STAY = {
-      name: "라온스테이 서면",
-      address: "부산광역시 부산진구 부전동 156-51",
-      lat: 35.1586,
-      lng: 129.0600
-    };
-
-    function loadStayCoord() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
-          return { ...DEFAULT_STAY, lat: saved.lat, lng: saved.lng };
-        }
-      } catch (_) {}
-      return { ...DEFAULT_STAY };
-    }
-
-    let stayPin = loadStayCoord();
-
-    const ALLOWED_CATS = new Set(["백화점", "할인매장", "시장", "특색상점"]);
-    const DINING_BLOCK_RE = /(맛집|식당|국밥|카페|커피|베이커리|포차|횟집|고기|삼겹|치킨|분식|초밥|라멘)/i;
-
-    const RAW_SHOPS = [
-      { id: "d1", name: "롯데백화점 부산본점", category: "백화점", address: "부산광역시 부산진구 가야대로 772", lat: 35.1571, lng: 129.0574 },
-      { id: "m1", name: "트레이더스 홀세일 클럽 서면점", category: "할인매장", address: "부산광역시 부산진구 시민공원로 31", lat: 35.1683, lng: 129.0558 },
-      { id: "k1", name: "부전시장", category: "시장", address: "부산광역시 부산진구 중앙대로783번길 23", lat: 35.1642, lng: 129.0625 },
-      { id: "k2", name: "서면지하도상가 서면몰", category: "시장", address: "부산광역시 부산진구 중앙대로 지하 717", lat: 35.1566, lng: 129.0598 },
-      { id: "s1", name: "옵젵상가 서면점", category: "특색상점", address: "부산광역시 부산진구 전포대로209번길 11", lat: 35.1558, lng: 129.0637 },
-      { id: "s2", name: "오월상점 부산전포점 maystore SELECT SHOP", category: "특색상점", address: "부산광역시 부산진구 전포대로209번길 9", lat: 35.1559, lng: 129.0636 },
-      { id: "s3", name: "띵스오브노트 전포점", category: "특색상점", address: "부산광역시 부산진구 서전로58번길 6 1층", lat: 35.1551, lng: 129.0649 },
-      { id: "s4", name: "별 한 스푼", category: "특색상점", address: "부산광역시 부산진구 서전로46번길 62-4", lat: 35.1539, lng: 129.0643 },
-      { id: "s5", name: "트윈에뚜왈", category: "특색상점", address: "부산광역시 부산진구 전포동 676-30", lat: 35.1546, lng: 129.0634 }
-    ];
-
-    const SHOPS = RAW_SHOPS.filter(s => ALLOWED_CATS.has(s.category) && !DINING_BLOCK_RE.test(s.name));
-    let activeCat = "ALL";
-
-    function buildMapUrls(place) {
-      const q = `${place.name} ${place.address || "부산 서면"}`.trim();
-      return {
-        naver: `https://map.naver.com/p/search/${encodeURIComponent(q)}`,
-        google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
-      };
-    }
-
-    function mapButtonsHtml(place) {
-      const u = buildMapUrls(place);
-      return `
-        <div class="map-grid" onclick="event.stopPropagation()">
-          <a class="map-btn naver" href="${u.naver}" target="_blank" rel="noopener noreferrer">
-            <span class="badge">N</span><span>네이버지도 ↗</span>
-          </a>
-          <a class="map-btn google" href="${u.google}" target="_blank" rel="noopener noreferrer">
-            <span class="badge">G</span><span>구글지도 ↗</span>
-          </a>
-        </div>
-      `;
-    }
-
-    function isValidBusanCoord(lat, lng) {
-      return Number.isFinite(lat) && Number.isFinite(lng)
-        && lat > 35.10 && lat < 35.25 && lng > 129.00 && lng < 129.15;
-    }
-
-    const map = L.map("map", { zoomControl: true }).setView([stayPin.lat, stayPin.lng], 16);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
-
-    map.createPane("stayPane");
-    map.getPane("stayPane").style.zIndex = 750;
-
-    const stayIcon = L.divIcon({
-      className: "",
-      html: `<div class="pin-stay">★ 라온스테이</div>`,
-      iconSize: [116, 34],
-      iconAnchor: [58, 34],
-      popupAnchor: [0, -34]
-    });
-
-    const stayMarker = L.marker([stayPin.lat, stayPin.lng], {
-      icon: stayIcon,
-      pane: "stayPane",
-      draggable: true
-    })
-      .addTo(map)
-      .bindPopup(`<b>${stayPin.name}</b><br><small>${stayPin.address}</small>${mapButtonsHtml(stayPin)}`);
-
-    const stayCircle = L.circle([stayPin.lat, stayPin.lng], {
-      radius: 400,
-      color: "#B34535",
-      weight: 1.5,
-      fillOpacity: 0.08
-    }).addTo(map);
-
-    function updateStayCoordText() {
-      document.getElementById("stayCoordText").textContent =
-        `라온스테이 좌표: ${stayPin.lat.toFixed(6)}, ${stayPin.lng.toFixed(6)} (핀 드래그 보정 가능)`;
-    }
-
-    function saveStayCoord(lat, lng) {
-      stayPin.lat = lat;
-      stayPin.lng = lng;
-      stayMarker.setLatLng([lat, lng]);
-      stayCircle.setLatLng([lat, lng]);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ lat, lng })); } catch (_) {}
-      updateStayCoordText();
-    }
-
-    stayMarker.on("dragend", () => {
-      const pos = stayMarker.getLatLng();
-      saveStayCoord(pos.lat, pos.lng);
-    });
-
-    const shopLayer = L.layerGroup().addTo(map);
-    const markerById = new Map();
-
-    function focusShop(id) {
-      document.querySelectorAll(".item").forEach(el => el.classList.toggle("active", el.dataset.id === id));
-      const m = markerById.get(id);
-      if (m) {
-        map.panTo(m.getLatLng(), { animate: true });
-        m.openPopup();
-      }
-    }
-
-    function render() {
-      const list = activeCat === "ALL" ? SHOPS : SHOPS.filter(s => s.category === activeCat);
-      shopLayer.clearLayers();
-      markerById.clear();
-
-      const bounds = L.latLngBounds([[stayPin.lat, stayPin.lng]]);
-
-      document.getElementById("shopList").innerHTML = list.map((shop, i) => {
-        const valid = isValidBusanCoord(shop.lat, shop.lng);
-        if (valid) {
-          const pin = L.divIcon({
-            className: "",
-            html: `<div class="pin-shop">${i + 1}</div>`,
-            iconSize: [26, 26],
-            iconAnchor: [13, 13],
-            popupAnchor: [0, -14]
-          });
-          const marker = L.marker([shop.lat, shop.lng], { icon: pin })
-            .bindPopup(`<b>${i + 1}. ${shop.name}</b><br><small>${shop.category}</small>${mapButtonsHtml(shop)}`)
-            .on("click", () => focusShop(shop.id));
-          marker.addTo(shopLayer);
-          markerById.set(shop.id, marker);
-          bounds.extend([shop.lat, shop.lng]);
-        }
-
-        return `
-          <article class="item" data-id="${shop.id}" onclick="focusShop('${shop.id}')">
-            <div class="top">
-              <div class="name">${i + 1}. ${shop.name}</div>
-              <span class="cat">${shop.category}</span>
-            </div>
-            <div class="addr">${shop.address}</div>
-            ${mapButtonsHtml(shop)}
-          </article>
-        `;
-      }).join("");
-
-      if (activeCat === "ALL") {
-        map.setView([stayPin.lat, stayPin.lng], 16);
-      } else if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
-      }
-    }
-
-    document.getElementById("focusStayBtn").addEventListener("click", () => {
-      map.invalidateSize();
-      map.setView([stayPin.lat, stayPin.lng], 16, { animate: true });
-      stayMarker.openPopup();
-    });
-
-    document.getElementById("resetCoordBtn").addEventListener("click", () => {
-      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-      stayPin = { ...DEFAULT_STAY };
-      saveStayCoord(stayPin.lat, stayPin.lng);
-      map.setView([stayPin.lat, stayPin.lng], 16, { animate: true });
-    });
-
-    document.getElementById("catTabs").addEventListener("click", e => {
-      const btn = e.target.closest("[data-cat]");
-      if (!btn) return;
-      activeCat = btn.dataset.cat;
-      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
-      render();
-    });
-
-    updateStayCoordText();
-    render();
-    requestAnimationFrame(() => map.invalidateSize());
-    setTimeout(() => map.invalidateSize(), 200);
-  </script>
-</body>
-</html>
+function naverSearchUrl(shop) {
+  return "https://map.naver.com/p/search/" + encodeURIComponent(`${shop.name} ${shop.address}`);
+}
