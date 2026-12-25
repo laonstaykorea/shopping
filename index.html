@@ -28,7 +28,7 @@
       --google-bg: #1a73e8;
       --google-dark: #1557b0;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", sans-serif;
@@ -239,7 +239,13 @@
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn.route { background: var(--naver-bg); border-color: var(--naver-dark); color: #fff; font-weight: 700; }
     .btn.google { background: var(--google-bg); border-color: var(--google-dark); color: #fff; font-weight: 600; }
-    .stay-pin-wrap { display: flex; flex-direction: column; align-items: center; }
+    .stay-pin-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -100%);
+    }
     .stay-pin {
       background: var(--stay-bg); color: #fff; border: 2.5px solid #ffd166;
       border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 800;
@@ -248,6 +254,12 @@
     .stay-pin-dot {
       width: 12px; height: 12px; margin-top: 2px; border-radius: 999px;
       background: #ffd166; border: 2px solid var(--stay-bg);
+    }
+    .leaflet-div-icon.stay-div-icon {
+      background: transparent;
+      border: none;
+      width: 0 !important;
+      height: 0 !important;
     }
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -320,6 +332,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    // 실제 부전동 156-51 위치로 맞추려면 네이버/구글맵 좌표로 lat, lng를 교체하세요.
     const LAONSTAY = Object.freeze({
       lat: 35.157800,
       lng: 129.060400,
@@ -347,7 +360,6 @@
       }
     });
 
-    // 실제 파일명이 다를 경우 이 맵의 값만 수정하세요.
     const SHOP_PHOTO_MAP = Object.freeze({
       "lotte-dept": "./images/shop_01.jpg",
       "traders-seomyeon": "./images/shop_02.jpg",
@@ -543,10 +555,11 @@
     function renderStayPin() {
       stayLayer.clearLayers();
       const icon = L.divIcon({
-        className: "",
+        className: "stay-div-icon",
         html: `<div class="stay-pin-wrap"><div class="stay-pin">${LAONSTAY.pin[currentLang] || LAONSTAY.pin.ko}</div><div class="stay-pin-dot"></div></div>`,
-        iconSize: [144, 40],
-        iconAnchor: [72, 40]
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+        popupAnchor: [0, -44]
       });
       L.marker([LAONSTAY.lat, LAONSTAY.lng], { icon, zIndexOffset: 2000 })
         .addTo(stayLayer)
