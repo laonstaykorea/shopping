@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>라온스테이 서면 · 쇼핑 & 특색 상점 가이드</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #f6f4f0;
@@ -22,7 +21,6 @@
       --open-ink: #245c44;
       --warn-bg: #f7efe0;
       --warn-ink: #85581b;
-      --stay-bg: #1f3a5f;
       --naver-bg: #03c75a;
       --naver-dark: #02a94c;
       --google-bg: #1a73e8;
@@ -150,70 +148,9 @@
     .layout {
       max-width: 1400px;
       margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
       padding: 16px;
     }
-    .map-panel {
-      order: 1;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      background: var(--surface);
-      display: flex;
-      flex-direction: column;
-    }
-    .map-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background: #faf7f2;
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-    }
-    .map-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .stay-pill-btn {
-      border: 1px solid var(--stay-bg);
-      background: var(--stay-bg);
-      color: #fff;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .stay-pill-btn.secondary { background: #fff; color: var(--stay-bg); }
-    .stay-pill-btn.calib.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .calib-bar {
-      display: none;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background: #fff7ed;
-      border-bottom: 1px solid #fed7aa;
-      font-size: 12px;
-      color: #7c2d12;
-    }
-    .calib-bar.show { display: flex; }
-    .calib-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: #fff;
-      border: 1px solid #fdba74;
-      border-radius: 6px;
-      padding: 3px 8px;
-      color: var(--ink);
-    }
-    .calib-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    #map { height: 420px; width: 100%; }
-    #map.calib-cursor { cursor: crosshair; }
     .cards {
-      order: 2;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
       gap: 14px;
@@ -263,37 +200,12 @@
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn.route { background: var(--naver-bg); border-color: var(--naver-dark); color: #fff; font-weight: 700; }
     .btn.google { background: var(--google-bg); border-color: var(--google-dark); color: #fff; font-weight: 600; }
-    .stay-pin-wrap {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      transform: translate(-50%, -100%);
-    }
-    .stay-pin {
-      background: var(--stay-bg); color: #fff; border: 2.5px solid #ffd166;
-      border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 800;
-      white-space: nowrap; box-shadow: 0 6px 14px rgba(15, 23, 42, 0.35);
-    }
-    .stay-pin-dot {
-      width: 12px; height: 12px; margin-top: 2px; border-radius: 999px;
-      background: #ffd166; border: 2px solid var(--stay-bg);
-    }
-    .leaflet-div-icon.stay-div-icon {
-      background: transparent;
-      border: none;
-      width: 0 !important;
-      height: 0 !important;
-    }
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
       background: #1f2328; color: #fff; padding: 9px 14px; border-radius: 999px;
       font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 999;
     }
     .toast.show { opacity: 1; }
-    @media (max-width: 960px) {
-      #map { height: 320px; }
-    }
   </style>
 </head>
 <body>
@@ -316,7 +228,7 @@
     <div class="header-top">
       <div>
         <h1 id="pageTitle">서면 · 전포 쇼핑 & 특색 상점 가이드</h1>
-        <div id="pageSubtitle" class="subtitle">라온스테이 서면 출발 · 부전동 156-51 · PC·모바일 동일 고정 좌표</div>
+        <div id="pageSubtitle" class="subtitle">라온스테이 서면 출발 · 부전동 156-51</div>
       </div>
       <div class="lang-bar" id="langBar">
         <button class="lang-btn active" data-lang="ko">한국어</button>
@@ -339,59 +251,16 @@
   </header>
 
   <main class="layout">
-    <aside class="map-panel">
-      <div class="map-toolbar">
-        <span id="mapStatusText">고정 기준점: 라온스테이 서면 (부전동 156-51)</span>
-        <div class="map-actions">
-          <button type="button" class="stay-pill-btn secondary calib" id="calibToggleBtn">좌표 보정 모드</button>
-          <button type="button" class="stay-pill-btn" id="centerStayBtn">숙소 중심</button>
-          <button type="button" class="stay-pill-btn secondary" id="fitAllBtn">전체 보기</button>
-        </div>
-      </div>
-      <div id="calibBar" class="calib-bar">
-        <div>
-          <strong>좌표 보정 활성:</strong> 지도를 클릭하면 좌표가 복사됩니다.
-          <span id="calibCoords" class="calib-code">lat: 35.157800, lng: 129.060400</span>
-        </div>
-        <div class="calib-actions">
-          <button type="button" class="stay-pill-btn" id="applyCalibBtn">숙소 핀에 임시 적용</button>
-          <button type="button" class="stay-pill-btn secondary" id="copySnippetBtn">코드 스니펫 복사</button>
-        </div>
-      </div>
-      <div id="map"></div>
-    </aside>
     <section class="cards" id="cardsGrid"></section>
   </main>
 
   <div id="toast" class="toast"></div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const LAONSTAY = {
       lat: 35.157800,
       lng: 129.060400,
-      routeLabelKo: "라온스테이 서면",
-      name: {
-        ko: "라온스테이 서면 (부전동 156-51)",
-        en: "LAONSTAY Seomyeon (156-51 Bujeon-dong)",
-        "zh-CN": "釜山莱恩住宿 西面店",
-        "zh-TW": "釜山萊恩住宿 西面店",
-        ja: "ラオンステイ西面"
-      },
-      pin: {
-        ko: "★ 라온스테이 서면",
-        en: "★ LAONSTAY",
-        "zh-CN": "★ 莱恩住宿",
-        "zh-TW": "★ 萊恩住宿",
-        ja: "★ ラオンステイ"
-      },
-      addr: {
-        ko: "부산 부산진구 부전동 156-51",
-        en: "156-51 Bujeon-dong, Busanjin-gu, Busan",
-        "zh-CN": "釜山镇区釜田洞 156-51",
-        "zh-TW": "釜山鎮區釜田洞 156-51",
-        ja: "釜山鎮区釜田洞 156-51"
-      }
+      routeLabelKo: "라온스테이 서면"
     };
 
     const SHOP_PHOTO_MAP = Object.freeze({
@@ -442,7 +311,7 @@
     const I18N = {
       ko: {
         title: "서면 · 전포 쇼핑 & 특색 상점 가이드",
-        subtitle: "라온스테이 서면 출발 · 부전동 156-51 · PC·모바일 동일 고정 좌표",
+        subtitle: "라온스테이 서면 출발 · 부전동 156-51",
         closedNotice: "휴무일 주의: 칩을 누르면 월요일 휴무·주의 매장 또는 일요일 영업 매장으로 바로 필터링됩니다.",
         chipMon: "월요일: 트레이더스·롯데(월1회)·전포 편집숍 일부",
         chipSun: "일요일: 서면시장·크레타 휴무 (일요일 영업 보기)",
@@ -452,14 +321,12 @@
         copyName: "검색어 복사", copyAddr: "주소 복사", naverRoute: "숙소 출발 길찾기", googlePlace: "구글지도 보기", naver: "네이버지도",
         copied: "클립보드에 복사되었습니다.",
         statusOpen: "영업 예정", statusWarn: "변동 확인", statusOff: "정기휴무 유의",
-        centerStay: "숙소 중심", fitAll: "전체 보기",
         walkPrefix: "숙소 도보", minUnit: "분",
-        calibOff: "좌표 보정 모드", calibOn: "보정 중 (클릭 복사)",
         catLabels: { DEPT: "백화점", WAREHOUSE: "할인·창고형", MARKET: "전통시장", SHOP: "편집숍·독립서점" }
       },
       en: {
         title: "Seomyeon & Jeonpo Shopping & Indie Book/Select Shops (16)",
-        subtitle: "From LAONSTAY Seomyeon · Fixed Coordinates Across Devices",
+        subtitle: "From LAONSTAY Seomyeon · 156-51 Bujeon-dong",
         closedNotice: "Closure alert: Click a chip to filter Monday-closure stores or Sunday-open spots.",
         chipMon: "Mon: Traders, Lotte (1x/mo), some Jeonpo shops",
         chipSun: "Sun: Seomyeon Market & Creta closed (Open Sunday)",
@@ -469,14 +336,12 @@
         copyName: "Copy Query", copyAddr: "Copy Address", naverRoute: "Directions from Stay", googlePlace: "Google Maps", naver: "Naver Map",
         copied: "Copied to clipboard.",
         statusOpen: "Open", statusWarn: "Verify", statusOff: "Closed Day",
-        centerStay: "Center Stay", fitAll: "Fit All",
         walkPrefix: "Walk", minUnit: "min",
-        calibOff: "Calibrate Pin", calibOn: "Calibrating (Click Copy)",
         catLabels: { DEPT: "Dept. Store", WAREHOUSE: "Warehouse", MARKET: "Market", SHOP: "Select & Bookstore" }
       },
       "zh-CN": {
         title: "西面·田浦 购物与买手店·独立书店指南（16家）",
-        subtitle: "从釜山莱恩住宿西面出发 · 电脑与手机统一固定坐标",
+        subtitle: "从釜山莱恩住宿西面出发 · 釜田洞 156-51",
         closedNotice: "休息日提示：点击标签可筛选周一休息/需留意门店或周日营业门店。",
         chipMon: "周一：Traders、乐天（月1次）、田浦部分买手店",
         chipSun: "周日：西面市场、Creta 休息（看周日营业）",
@@ -486,14 +351,12 @@
         copyName: "复制搜索词", copyAddr: "复制地址", naverRoute: "从住宿出发导航", googlePlace: "Google 地图", naver: "Naver 地图",
         copied: "已复制到剪贴板。",
         statusOpen: "营业", statusWarn: "需核对", statusOff: "有公休",
-        centerStay: "回到住宿", fitAll: "显示全部",
         walkPrefix: "步行", minUnit: "分钟",
-        calibOff: "坐标校准模式", calibOn: "校准中（点击复制）",
         catLabels: { DEPT: "百货商场", WAREHOUSE: "折扣仓储", MARKET: "传统市场", SHOP: "买手店·书店" }
       },
       "zh-TW": {
         title: "西面·田浦 購物與選物店·獨立書店指南（16間）",
-        subtitle: "從釜山萊恩住宿西面出發 · 電腦與手機統一固定座標",
+        subtitle: "從釜山萊恩住宿西面出發 · 釜田洞 156-51",
         closedNotice: "公休日提醒：點擊標籤可篩選週一公休/需留意店家或週日營業店家。",
         chipMon: "週一：Traders、樂天（月1次）、田浦部分選物店",
         chipSun: "週日：西面市場、Creta 公休（看週日營業）",
@@ -503,14 +366,12 @@
         copyName: "複製搜尋詞", copyAddr: "複製地址", naverRoute: "從住宿出發導航", googlePlace: "Google 地圖", naver: "Naver 地圖",
         copied: "已複製到剪貼簿。",
         statusOpen: "營業", statusWarn: "需核對", statusOff: "有公休",
-        centerStay: "回到住宿", fitAll: "顯示全部",
         walkPrefix: "步行", minUnit: "分鐘",
-        calibOff: "座標校準模式", calibOn: "校準中（點擊複製）",
         catLabels: { DEPT: "百貨商場", WAREHOUSE: "折扣倉儲", MARKET: "傳統市場", SHOP: "選物店·書店" }
       },
       ja: {
         title: "西面・田浦 ショッピング＆セレクトショップ・独立書店ガイド（16店）",
-        subtitle: "ラオンステイ西面発 · PC・スマホ共通固定座標",
+        subtitle: "ラオンステイ西面発 · 釜田洞 156-51",
         closedNotice: "定休日注意：チップを押すと月曜定休・要注意店舗や日曜営業店舗で絞り込みます。",
         chipMon: "月曜：Traders・ロッテ（月1回）・田浦一部ショップ",
         chipSun: "日曜：西面市場・Creta定休（日曜営業を表示）",
@@ -520,9 +381,7 @@
         copyName: "検索語コピー", copyAddr: "住所コピー", naverRoute: "宿からルート案内", googlePlace: "Googleマップ", naver: "Naverマップ",
         copied: "クリップボードにコピーしました。",
         statusOpen: "営業", statusWarn: "要確認", statusOff: "定休あり",
-        centerStay: "宿を中心に表示", fitAll: "全体表示",
         walkPrefix: "徒歩", minUnit: "分",
-        calibOff: "座標補正モード", calibOn: "補正中（クリックでコピー）",
         catLabels: { DEPT: "百貨店", WAREHOUSE: "倉庫・割引", MARKET: "伝統市場", SHOP: "セレクト・書店" }
       }
     };
@@ -565,13 +424,6 @@
     }
 
     let currentLang = "ko", currentCat = "ALL", activeChip = null, sortByReviews = false, searchQuery = "", activeId = null;
-    let calibMode = false, pickedCoords = null, calibMarker = null;
-
-    const map = L.map("map").setView([LAONSTAY.lat, LAONSTAY.lng], 16);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
-    const stayLayer = L.layerGroup().addTo(map);
-    const spotMarkers = {};
-    let guideLine = null;
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -602,39 +454,7 @@
       return { mins: Math.max(1, Math.round(m / 75)), text: m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m} m` };
     }
 
-    function renderStayPin() {
-      stayLayer.clearLayers();
-      const icon = L.divIcon({
-        className: "stay-div-icon",
-        html: `<div class="stay-pin-wrap"><div class="stay-pin">${LAONSTAY.pin[currentLang] || LAONSTAY.pin.ko}</div><div class="stay-pin-dot"></div></div>`,
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
-        popupAnchor: [0, -44]
-      });
-      L.marker([LAONSTAY.lat, LAONSTAY.lng], { icon, zIndexOffset: 2000 })
-        .addTo(stayLayer)
-        .bindPopup(`<strong>${LAONSTAY.name[currentLang] || LAONSTAY.name.ko}</strong><br/>${LAONSTAY.addr[currentLang] || LAONSTAY.addr.ko}<br/><code>${LAONSTAY.lat.toFixed(6)}, ${LAONSTAY.lng.toFixed(6)}</code>`);
-      L.circle([LAONSTAY.lat, LAONSTAY.lng], {
-        radius: 500, color: "#1f3a5f", weight: 1.5, dashArray: "5 5", fillColor: "#1f3a5f", fillOpacity: 0.06, interactive: false
-      }).addTo(stayLayer);
-    }
-
-    function updateCalibUi() {
-      const t = I18N[currentLang];
-      const btn = document.getElementById("calibToggleBtn");
-      const bar = document.getElementById("calibBar");
-      const mapEl = document.getElementById("map");
-      btn.textContent = calibMode ? t.calibOn : t.calibOff;
-      btn.classList.toggle("active", calibMode);
-      btn.classList.toggle("secondary", !calibMode);
-      bar.classList.toggle("show", calibMode);
-      mapEl.classList.toggle("calib-cursor", calibMode);
-      const c = pickedCoords || { lat: LAONSTAY.lat, lng: LAONSTAY.lng };
-      document.getElementById("calibCoords").textContent = `lat: ${c.lat.toFixed(6)}, lng: ${c.lng.toFixed(6)}`;
-      document.getElementById("mapStatusText").textContent = `고정 기준점: 라온스테이 서면 (${LAONSTAY.lat.toFixed(6)}, ${LAONSTAY.lng.toFixed(6)})`;
-    }
-
-    function render(mode = "stay") {
+    function render() {
       const t = I18N[currentLang];
       document.getElementById("pageTitle").textContent = t.title;
       document.getElementById("pageSubtitle").textContent = t.subtitle;
@@ -649,13 +469,6 @@
       document.getElementById("catSun").textContent = t.sun;
       document.getElementById("sortReviewsBtn").textContent = t.sort100;
       document.getElementById("searchInput").placeholder = t.searchPh;
-      document.getElementById("centerStayBtn").textContent = t.centerStay;
-      document.getElementById("fitAllBtn").textContent = t.fitAll;
-      updateCalibUi();
-
-      renderStayPin();
-      Object.values(spotMarkers).forEach((m) => map.removeLayer(m));
-      if (guideLine) { map.removeLayer(guideLine); guideLine = null; }
 
       const q = searchQuery.trim().toLowerCase();
       let list = SPOTS.filter((s) => {
@@ -723,76 +536,19 @@
         card.addEventListener("click", (e) => {
           if (e.target.closest("a,button")) return;
           activeId = spot.id;
-          map.fitBounds(L.latLngBounds([[LAONSTAY.lat, LAONSTAY.lng], [spot.lat, spot.lng]]), { padding: [56, 56], maxZoom: 16 });
-          spotMarkers[spot.id]?.openPopup();
-          render("none");
+          render();
         });
         card.querySelector(".copy-name").addEventListener("click", () => copyText(title));
         card.querySelector(".copy-addr").addEventListener("click", () => copyText(addr));
         grid.appendChild(card);
-
-        const marker = L.marker([spot.lat, spot.lng]).addTo(map).bindPopup(`<strong>${title}</strong><br/>🚶 ${walkSummary}`);
-        marker.on("click", () => { activeId = spot.id; render("none"); });
-        spotMarkers[spot.id] = marker;
-        if (spot.id === activeId) {
-          guideLine = L.polyline([[LAONSTAY.lat, LAONSTAY.lng], [spot.lat, spot.lng]], { color: "#b85d3b", weight: 2.5, dashArray: "6 6" }).addTo(map);
-        }
       });
-
-      map.invalidateSize();
-      if (mode === "stay") map.setView([LAONSTAY.lat, LAONSTAY.lng], 16);
-      if (mode === "fit" && list.length) {
-        map.fitBounds(L.latLngBounds([[LAONSTAY.lat, LAONSTAY.lng], ...list.map((s) => [s.lat, s.lng])]), { padding: [36, 36], maxZoom: 15 });
-      }
     }
 
-    map.on("click", (e) => {
-      if (!calibMode) return;
-      pickedCoords = {
-        lat: Number(e.latlng.lat.toFixed(6)),
-        lng: Number(e.latlng.lng.toFixed(6))
-      };
-      if (calibMarker) map.removeLayer(calibMarker);
-      calibMarker = L.circleMarker([pickedCoords.lat, pickedCoords.lng], {
-        radius: 8,
-        color: "#b85d3b",
-        weight: 3,
-        fillColor: "#ffd166",
-        fillOpacity: 0.95
-      }).addTo(map).bindPopup(`보정 좌표: <code>${pickedCoords.lat.toFixed(6)}, ${pickedCoords.lng.toFixed(6)}</code>`).openPopup();
-      updateCalibUi();
-      copyText(`${pickedCoords.lat.toFixed(6)}, ${pickedCoords.lng.toFixed(6)}`);
-    });
-
-    document.getElementById("calibToggleBtn").addEventListener("click", () => {
-      calibMode = !calibMode;
-      if (!calibMode && calibMarker) {
-        map.removeLayer(calibMarker);
-        calibMarker = null;
-      }
-      updateCalibUi();
-    });
-
-    document.getElementById("applyCalibBtn").addEventListener("click", () => {
-      if (!pickedCoords) return;
-      LAONSTAY.lat = pickedCoords.lat;
-      LAONSTAY.lng = pickedCoords.lng;
-      render("stay");
-      showToast("숙소 좌표가 임시 적용되었습니다.");
-    });
-
-    document.getElementById("copySnippetBtn").addEventListener("click", () => {
-      const c = pickedCoords || { lat: LAONSTAY.lat, lng: LAONSTAY.lng };
-      copyText(`lat: ${c.lat.toFixed(6)},\nlng: ${c.lng.toFixed(6)},`);
-    });
-
-    document.getElementById("centerStayBtn").addEventListener("click", () => { activeId = null; render("stay"); });
-    document.getElementById("fitAllBtn").addEventListener("click", () => { activeId = null; render("fit"); });
     document.getElementById("langBar").addEventListener("click", (e) => {
       const b = e.target.closest(".lang-btn"); if (!b) return;
       currentLang = b.dataset.lang;
       document.querySelectorAll(".lang-btn").forEach((x) => x.classList.toggle("active", x === b));
-      render("none");
+      render();
     });
     document.querySelectorAll(".filter-btn").forEach((b) => b.addEventListener("click", () => {
       currentCat = b.dataset.cat;
@@ -800,29 +556,28 @@
       document.querySelectorAll(".filter-btn").forEach((x) => x.classList.toggle("active", x === b));
       document.getElementById("chipMon").classList.toggle("active", activeChip === "MON_CLOSED");
       document.getElementById("chipSun").classList.toggle("active", activeChip === "SUN_OPEN");
-      render("fit");
+      render();
     }));
     document.getElementById("chipMon").addEventListener("click", () => {
       activeChip = activeChip === "MON_CLOSED" ? null : "MON_CLOSED";
       currentCat = "ALL";
       document.getElementById("chipMon").classList.toggle("active", activeChip === "MON_CLOSED");
       document.getElementById("chipSun").classList.remove("active");
-      render("fit");
+      render();
     });
     document.getElementById("chipSun").addEventListener("click", () => {
       activeChip = activeChip === "SUN_OPEN" ? null : "SUN_OPEN";
       currentCat = activeChip === "SUN_OPEN" ? "SUN_OPEN" : "ALL";
       document.getElementById("chipSun").classList.toggle("active", activeChip === "SUN_OPEN");
       document.getElementById("chipMon").classList.remove("active");
-      render("fit");
+      render();
     });
-    document.getElementById("sortReviewsBtn").addEventListener("click", (e) => { sortByReviews = !sortByReviews; e.currentTarget.classList.toggle("active", sortByReviews); render("none"); });
-    document.getElementById("searchInput").addEventListener("input", (e) => { searchQuery = e.target.value; render("none"); });
+    document.getElementById("sortReviewsBtn").addEventListener("click", (e) => { sortByReviews = !sortByReviews; e.currentTarget.classList.toggle("active", sortByReviews); render(); });
+    document.getElementById("searchInput").addEventListener("input", (e) => { searchQuery = e.target.value; render(); });
     if (/KAKAOTALK/i.test(navigator.userAgent || "")) document.getElementById("kakaoBanner").style.display = "flex";
     document.getElementById("openExternalBtn").addEventListener("click", () => { location.href = "kakaotalk://web/openurl?url=" + encodeURIComponent(location.href); });
 
-    window.addEventListener("resize", () => map.invalidateSize());
-    render("stay");
+    render();
   </script>
 </body>
 </html>
