@@ -137,15 +137,6 @@
       color: var(--accent);
       font-weight: 700;
     }
-    .search-input {
-      flex: 1 1 200px;
-      min-width: 180px;
-      padding: 7px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
-      background: var(--surface);
-    }
     .layout {
       max-width: 1400px;
       margin: 0 auto;
@@ -272,7 +263,6 @@
       <button class="filter-btn" data-cat="SHOP" id="catShop">편집숍</button>
       <button class="filter-btn" data-cat="SUN_OPEN" id="catSun">일요일 영업</button>
       <button class="sort-btn" id="sortReviewsBtn">Google 100+ 정렬</button>
-      <input id="searchInput" class="search-input" type="search" placeholder="상점명, 휴무일, 주소 검색" />
     </div>
   </header>
 
@@ -356,9 +346,9 @@
         chipMon: "월요일: 트레이더스·롯데(월1회)·전포 편집숍 일부",
         chipSun: "일요일: 서면시장·크레타 휴무 (일요일 영업 보기)",
         all: "전체 (15)", dept: "백화점", wh: "할인·창고형", mkt: "전통시장", shop: "편집숍", sun: "일요일 영업",
-        sort100: "Google 100+ 정렬", searchPh: "상점명, 휴무일, 주소 검색",
+        sort100: "Google 100+ 정렬",
         reviews: "Google 리뷰", hours: "영업시간", closedLabel: "휴무일",
-        copyName: "검색어 복사", copyAddr: "주소 복사", naverRoute: "네이버지도 길찾기", googlePlace: "구글지도 보기",
+        naverRoute: "네이버지도 길찾기", googlePlace: "구글지도 보기",
         copied: "클립보드에 복사되었습니다.",
         statusOpen: "영업 예정", statusWarn: "변동 확인", statusOff: "정기휴무 유의",
         walkPrefix: "숙소 도보", minUnit: "분",
@@ -375,9 +365,9 @@
         chipMon: "Mon: Traders, Lotte (1x/mo), some Jeonpo shops",
         chipSun: "Sun: Seomyeon Market & Creta closed (Open Sunday)",
         all: "All (15)", dept: "Dept. Stores", wh: "Warehouse", mkt: "Markets", shop: "Select Shops", sun: "Open Sundays",
-        sort100: "Google 100+ Sort", searchPh: "Search name, closed day, address",
+        sort100: "Google 100+ Sort",
         reviews: "Google Reviews", hours: "Hours", closedLabel: "Closed",
-        copyName: "Copy Query", copyAddr: "Copy Address", naverRoute: "Naver Map Directions", googlePlace: "Google Maps",
+        naverRoute: "Naver Map Directions", googlePlace: "Google Maps",
         copied: "Copied to clipboard.",
         statusOpen: "Open", statusWarn: "Verify", statusOff: "Closed Day",
         walkPrefix: "Walk", minUnit: "min",
@@ -394,9 +384,9 @@
         chipMon: "周一：Traders、乐天（月1次）、田浦部分买手店",
         chipSun: "周日：西面市场、Creta 休息（看周日营业）",
         all: "全部 (15)", dept: "百货商场", wh: "折扣仓储", mkt: "传统市场", shop: "买手店", sun: "周日营业",
-        sort100: "Google 100+ 排序", searchPh: "搜索店名、休息日或地址",
+        sort100: "Google 100+ 排序",
         reviews: "Google 评论", hours: "营业时间", closedLabel: "休息日",
-        copyName: "复制搜索词", copyAddr: "复制地址", naverRoute: "Naver 地图路线", googlePlace: "Google 地图",
+        naverRoute: "Naver 地图路线", googlePlace: "Google 地图",
         copied: "已复制到剪贴板。",
         statusOpen: "营业", statusWarn: "需核对", statusOff: "有公休",
         walkPrefix: "步行", minUnit: "分钟",
@@ -413,9 +403,9 @@
         chipMon: "週一：Traders、樂天（月1次）、田浦部分選物店",
         chipSun: "週日：西面市場、Creta 公休（看週日營業）",
         all: "全部 (15)", dept: "百貨商場", wh: "折扣倉儲", mkt: "傳統市場", shop: "選物店", sun: "週日營業",
-        sort100: "Google 100+ 排序", searchPh: "搜尋店名、公休日或地址",
+        sort100: "Google 100+ 排序",
         reviews: "Google 評論", hours: "營業時間", closedLabel: "公休日",
-        copyName: "複製搜尋詞", copyAddr: "複製地址", naverRoute: "Naver 地圖路線", googlePlace: "Google 地圖",
+        naverRoute: "Naver 地圖路線", googlePlace: "Google 地圖",
         copied: "已複製到剪貼簿。",
         statusOpen: "營業", statusWarn: "需核對", statusOff: "有公休",
         walkPrefix: "步行", minUnit: "分鐘",
@@ -432,9 +422,9 @@
         chipMon: "月曜：Traders・ロッテ（月1回）・田浦一部ショップ",
         chipSun: "日曜：西面市場・Creta定休（日曜営業を表示）",
         all: "すべて (15)", dept: "百貨店", wh: "倉庫・割引", mkt: "伝統市場", shop: "セレクトショップ", sun: "日曜営業",
-        sort100: "Google 100+ 並び替え", searchPh: "店名・定休日・住所検索",
+        sort100: "Google 100+ 並び替え",
         reviews: "Googleレビュー", hours: "営業時間", closedLabel: "定休日",
-        copyName: "検索語コピー", copyAddr: "住所コピー", naverRoute: "Naverマップ経路案内", googlePlace: "Googleマップ",
+        naverRoute: "Naverマップ経路案内", googlePlace: "Googleマップ",
         copied: "クリップボードにコピーしました。",
         statusOpen: "営業", statusWarn: "要確認", statusOff: "定休あり",
         walkPrefix: "徒歩", minUnit: "分",
@@ -479,7 +469,7 @@
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
-    let currentLang = "ko", currentCat = "ALL", activeChip = null, sortByReviews = false, searchQuery = "", activeId = null;
+    let currentLang = "ko", currentCat = "ALL", activeChip = null, sortByReviews = false, activeId = null;
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -548,16 +538,13 @@
       document.getElementById("catShop").textContent = t.shop;
       document.getElementById("catSun").textContent = t.sun;
       document.getElementById("sortReviewsBtn").textContent = t.sort100;
-      document.getElementById("searchInput").placeholder = t.searchPh;
 
-      const q = searchQuery.trim().toLowerCase();
       let list = SPOTS.filter((s) => {
         if (activeChip === "MON_CLOSED" && !s.closedDays.includes(1)) return false;
         if (activeChip === "SUN_OPEN" && !s.openSunday) return false;
         if (activeChip === null && currentCat === "SUN_OPEN" && !s.openSunday) return false;
         if (activeChip === null && currentCat !== "ALL" && currentCat !== "SUN_OPEN" && s.cat !== currentCat) return false;
-        if (!q) return true;
-        return [s.name.ko, s.name.en, s.addr.ko, s.closed.ko, s.desc.ko].join(" ").toLowerCase().includes(q);
+        return true;
       });
       if (sortByReviews) list = [...list].sort((a, b) => b.googleReviews - a.googleReviews);
 
@@ -595,8 +582,6 @@
             <div class="actions">
               <a class="btn route" href="${getNaverRouteUrl(spot)}" target="_blank" rel="noopener">${t.naverRoute}</a>
               <a class="btn google" href="${getGoogleSpotAndStayUrl(spot)}" target="_blank" rel="noopener">${t.googlePlace}</a>
-              <button class="btn copy-name" type="button">${t.copyName}</button>
-              <button class="btn copy-addr" type="button">${t.copyAddr}</button>
             </div>
           </div>`;
 
@@ -617,8 +602,6 @@
           activeId = spot.id;
           render();
         });
-        card.querySelector(".copy-name").addEventListener("click", () => copyText(title));
-        card.querySelector(".copy-addr").addEventListener("click", () => copyText(addr));
         grid.appendChild(card);
       });
     }
@@ -653,7 +636,6 @@
       render();
     });
     document.getElementById("sortReviewsBtn").addEventListener("click", (e) => { sortByReviews = !sortByReviews; e.currentTarget.classList.toggle("active", sortByReviews); render(); });
-    document.getElementById("searchInput").addEventListener("input", (e) => { searchQuery = e.target.value; render(); });
     if (/KAKAOTALK/i.test(navigator.userAgent || "")) document.getElementById("kakaoBanner").style.display = "flex";
     document.getElementById("openExternalBtn").addEventListener("click", () => { location.href = "kakaotalk://web/openurl?url=" + encodeURIComponent(location.href); });
 
