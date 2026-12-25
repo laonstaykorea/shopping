@@ -175,7 +175,7 @@
       border-bottom: 1px solid var(--border);
       font-size: 12px;
     }
-    .map-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .map-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .stay-pill-btn {
       border: 1px solid var(--stay-bg);
       background: var(--stay-bg);
@@ -187,7 +187,31 @@
       cursor: pointer;
     }
     .stay-pill-btn.secondary { background: #fff; color: var(--stay-bg); }
+    .stay-pill-btn.calib.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .calib-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #fff7ed;
+      border-bottom: 1px solid #fed7aa;
+      font-size: 12px;
+      color: #7c2d12;
+    }
+    .calib-bar.show { display: flex; }
+    .calib-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #fff;
+      border: 1px solid #fdba74;
+      border-radius: 6px;
+      padding: 3px 8px;
+      color: var(--ink);
+    }
+    .calib-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     #map { height: 420px; width: 100%; }
+    #map.calib-cursor { cursor: crosshair; }
     .cards {
       order: 2;
       display: grid;
@@ -319,8 +343,19 @@
       <div class="map-toolbar">
         <span id="mapStatusText">고정 기준점: 라온스테이 서면 (부전동 156-51)</span>
         <div class="map-actions">
+          <button type="button" class="stay-pill-btn secondary calib" id="calibToggleBtn">좌표 보정 모드</button>
           <button type="button" class="stay-pill-btn" id="centerStayBtn">숙소 중심</button>
           <button type="button" class="stay-pill-btn secondary" id="fitAllBtn">전체 보기</button>
+        </div>
+      </div>
+      <div id="calibBar" class="calib-bar">
+        <div>
+          <strong>좌표 보정 활성:</strong> 지도를 클릭하면 좌표가 복사됩니다.
+          <span id="calibCoords" class="calib-code">lat: 35.157800, lng: 129.060400</span>
+        </div>
+        <div class="calib-actions">
+          <button type="button" class="stay-pill-btn" id="applyCalibBtn">숙소 핀에 임시 적용</button>
+          <button type="button" class="stay-pill-btn secondary" id="copySnippetBtn">코드 스니펫 복사</button>
         </div>
       </div>
       <div id="map"></div>
@@ -332,8 +367,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // 실제 부전동 156-51 위치로 맞추려면 네이버/구글맵 좌표로 lat, lng를 교체하세요.
-    const LAONSTAY = Object.freeze({
+    const LAONSTAY = {
       lat: 35.157800,
       lng: 129.060400,
       routeLabelKo: "라온스테이 서면",
@@ -358,7 +392,7 @@
         "zh-TW": "釜山鎮區釜田洞 156-51",
         ja: "釜山鎮区釜田洞 156-51"
       }
-    });
+    };
 
     const SHOP_PHOTO_MAP = Object.freeze({
       "lotte-dept": "./images/shop_01.jpg",
@@ -420,6 +454,7 @@
         statusOpen: "영업 예정", statusWarn: "변동 확인", statusOff: "정기휴무 유의",
         centerStay: "숙소 중심", fitAll: "전체 보기",
         walkPrefix: "숙소 도보", minUnit: "분",
+        calibOff: "좌표 보정 모드", calibOn: "보정 중 (클릭 복사)",
         catLabels: { DEPT: "백화점", WAREHOUSE: "할인·창고형", MARKET: "전통시장", SHOP: "편집숍·독립서점" }
       },
       en: {
@@ -436,6 +471,7 @@
         statusOpen: "Open", statusWarn: "Verify", statusOff: "Closed Day",
         centerStay: "Center Stay", fitAll: "Fit All",
         walkPrefix: "Walk", minUnit: "min",
+        calibOff: "Calibrate Pin", calibOn: "Calibrating (Click Copy)",
         catLabels: { DEPT: "Dept. Store", WAREHOUSE: "Warehouse", MARKET: "Market", SHOP: "Select & Bookstore" }
       },
       "zh-CN": {
@@ -452,6 +488,7 @@
         statusOpen: "营业", statusWarn: "需核对", statusOff: "有公休",
         centerStay: "回到住宿", fitAll: "显示全部",
         walkPrefix: "步行", minUnit: "分钟",
+        calibOff: "坐标校准模式", calibOn: "校准中（点击复制）",
         catLabels: { DEPT: "百货商场", WAREHOUSE: "折扣仓储", MARKET: "传统市场", SHOP: "买手店·书店" }
       },
       "zh-TW": {
@@ -468,6 +505,7 @@
         statusOpen: "營業", statusWarn: "需核對", statusOff: "有公休",
         centerStay: "回到住宿", fitAll: "顯示全部",
         walkPrefix: "步行", minUnit: "分鐘",
+        calibOff: "座標校準模式", calibOn: "校準中（點擊複製）",
         catLabels: { DEPT: "百貨商場", WAREHOUSE: "折扣倉儲", MARKET: "傳統市場", SHOP: "選物店·書店" }
       },
       ja: {
@@ -484,6 +522,7 @@
         statusOpen: "営業", statusWarn: "要確認", statusOff: "定休あり",
         centerStay: "宿を中心に表示", fitAll: "全体表示",
         walkPrefix: "徒歩", minUnit: "分",
+        calibOff: "座標補正モード", calibOn: "補正中（クリックでコピー）",
         catLabels: { DEPT: "百貨店", WAREHOUSE: "倉庫・割引", MARKET: "伝統市場", SHOP: "セレクト・書店" }
       }
     };
@@ -526,6 +565,7 @@
     }
 
     let currentLang = "ko", currentCat = "ALL", activeChip = null, sortByReviews = false, searchQuery = "", activeId = null;
+    let calibMode = false, pickedCoords = null, calibMarker = null;
 
     const map = L.map("map").setView([LAONSTAY.lat, LAONSTAY.lng], 16);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
@@ -542,7 +582,17 @@
     }
 
     function copyText(text) {
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast(I18N[currentLang].copied));
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(I18N[currentLang].copied));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(I18N[currentLang].copied);
+      }
     }
 
     function getWalk(spot) {
@@ -563,10 +613,25 @@
       });
       L.marker([LAONSTAY.lat, LAONSTAY.lng], { icon, zIndexOffset: 2000 })
         .addTo(stayLayer)
-        .bindPopup(`<strong>${LAONSTAY.name[currentLang] || LAONSTAY.name.ko}</strong><br/>${LAONSTAY.addr[currentLang] || LAONSTAY.addr.ko}`);
+        .bindPopup(`<strong>${LAONSTAY.name[currentLang] || LAONSTAY.name.ko}</strong><br/>${LAONSTAY.addr[currentLang] || LAONSTAY.addr.ko}<br/><code>${LAONSTAY.lat.toFixed(6)}, ${LAONSTAY.lng.toFixed(6)}</code>`);
       L.circle([LAONSTAY.lat, LAONSTAY.lng], {
         radius: 500, color: "#1f3a5f", weight: 1.5, dashArray: "5 5", fillColor: "#1f3a5f", fillOpacity: 0.06, interactive: false
       }).addTo(stayLayer);
+    }
+
+    function updateCalibUi() {
+      const t = I18N[currentLang];
+      const btn = document.getElementById("calibToggleBtn");
+      const bar = document.getElementById("calibBar");
+      const mapEl = document.getElementById("map");
+      btn.textContent = calibMode ? t.calibOn : t.calibOff;
+      btn.classList.toggle("active", calibMode);
+      btn.classList.toggle("secondary", !calibMode);
+      bar.classList.toggle("show", calibMode);
+      mapEl.classList.toggle("calib-cursor", calibMode);
+      const c = pickedCoords || { lat: LAONSTAY.lat, lng: LAONSTAY.lng };
+      document.getElementById("calibCoords").textContent = `lat: ${c.lat.toFixed(6)}, lng: ${c.lng.toFixed(6)}`;
+      document.getElementById("mapStatusText").textContent = `고정 기준점: 라온스테이 서면 (${LAONSTAY.lat.toFixed(6)}, ${LAONSTAY.lng.toFixed(6)})`;
     }
 
     function render(mode = "stay") {
@@ -586,6 +651,7 @@
       document.getElementById("searchInput").placeholder = t.searchPh;
       document.getElementById("centerStayBtn").textContent = t.centerStay;
       document.getElementById("fitAllBtn").textContent = t.fitAll;
+      updateCalibUi();
 
       renderStayPin();
       Object.values(spotMarkers).forEach((m) => map.removeLayer(m));
@@ -679,6 +745,46 @@
         map.fitBounds(L.latLngBounds([[LAONSTAY.lat, LAONSTAY.lng], ...list.map((s) => [s.lat, s.lng])]), { padding: [36, 36], maxZoom: 15 });
       }
     }
+
+    map.on("click", (e) => {
+      if (!calibMode) return;
+      pickedCoords = {
+        lat: Number(e.latlng.lat.toFixed(6)),
+        lng: Number(e.latlng.lng.toFixed(6))
+      };
+      if (calibMarker) map.removeLayer(calibMarker);
+      calibMarker = L.circleMarker([pickedCoords.lat, pickedCoords.lng], {
+        radius: 8,
+        color: "#b85d3b",
+        weight: 3,
+        fillColor: "#ffd166",
+        fillOpacity: 0.95
+      }).addTo(map).bindPopup(`보정 좌표: <code>${pickedCoords.lat.toFixed(6)}, ${pickedCoords.lng.toFixed(6)}</code>`).openPopup();
+      updateCalibUi();
+      copyText(`${pickedCoords.lat.toFixed(6)}, ${pickedCoords.lng.toFixed(6)}`);
+    });
+
+    document.getElementById("calibToggleBtn").addEventListener("click", () => {
+      calibMode = !calibMode;
+      if (!calibMode && calibMarker) {
+        map.removeLayer(calibMarker);
+        calibMarker = null;
+      }
+      updateCalibUi();
+    });
+
+    document.getElementById("applyCalibBtn").addEventListener("click", () => {
+      if (!pickedCoords) return;
+      LAONSTAY.lat = pickedCoords.lat;
+      LAONSTAY.lng = pickedCoords.lng;
+      render("stay");
+      showToast("숙소 좌표가 임시 적용되었습니다.");
+    });
+
+    document.getElementById("copySnippetBtn").addEventListener("click", () => {
+      const c = pickedCoords || { lat: LAONSTAY.lat, lng: LAONSTAY.lng };
+      copyText(`lat: ${c.lat.toFixed(6)},\nlng: ${c.lng.toFixed(6)},`);
+    });
 
     document.getElementById("centerStayBtn").addEventListener("click", () => { activeId = null; render("stay"); });
     document.getElementById("fitAllBtn").addEventListener("click", () => { activeId = null; render("fit"); });
