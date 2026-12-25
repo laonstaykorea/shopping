@@ -3,702 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>라온스테이 서면 · 쇼핑 & 특색 상점 가이드 (휴무일 안내)</title>
+  <title>라온스테이 서면 | 서면 쇼핑 가이드</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    :root {
-      --bg: #f6f4f0;
-      --surface: #ffffff;
-      --ink: #1f2328;
-      --muted: #5c6570;
-      --accent: #b85d3b;
-      --accent-soft: #f6e8e2;
-      --border: #e3ded5;
-      --tag-bg: #eef1f4;
-      --closed-bg: #fde8e8;
-      --closed-ink: #9b1c1c;
-      --open-bg: #def7ec;
-      --open-ink: #03543f;
-      --warn-bg: #fef3c7;
-      --warn-ink: #92400e;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-    }
-    .kakao-banner {
-      display: none;
-      background: #fff3cd;
-      color: #664d03;
-      border-bottom: 1px solid #ffecb5;
-      padding: 10px 14px;
-      font-size: 13px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .kakao-banner button {
-      border: none;
-      background: #664d03;
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .closed-notice-banner {
-      background: #fef2f2;
-      color: #7f1d1d;
-      border-bottom: 1px solid #fecaca;
-      padding: 10px 16px;
-      font-size: 13px;
-      line-height: 1.45;
-    }
-    .closed-notice-inner {
-      max-width: 1400px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .closed-notice-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .closed-chip {
-      background: #ffffff;
-      border: 1px solid #fca5a5;
-      color: #991b1b;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(255,255,255,0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-    }
-    .header-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      max-width: 1400px;
-      margin: 0 auto;
-    }
-    h1 { margin: 0; font-size: 18px; font-weight: 700; }
-    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .lang-bar { display: flex; flex-wrap: wrap; gap: 6px; }
-    .lang-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .lang-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: 600;
-    }
-    .controls {
-      max-width: 1400px;
-      margin: 10px auto 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .filter-btn, .sort-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      padding: 6px 11px;
-      border-radius: 8px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .filter-btn.active, .sort-btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 700;
-    }
-    .search-input {
-      flex: 1 1 200px;
-      min-width: 180px;
-      padding: 7px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
-      background: var(--surface);
-    }
-    .layout {
-      max-width: 1400px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
-      gap: 16px;
-      padding: 16px;
-    }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
-      gap: 14px;
-      align-content: start;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-    .card.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent-soft);
-      transform: translateY(-2px);
-    }
-    .card-img-wrap { position: relative; height: 168px; background: #ece7de; }
-    .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .badge-cat {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(31, 35, 40, 0.84);
-      color: #fff;
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 999px;
-    }
-    .badge-closed {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 999px;
-    }
-    .badge-closed.open { background: var(--open-bg); color: var(--open-ink); }
-    .badge-closed.warn { background: var(--warn-bg); color: var(--warn-ink); }
-    .badge-closed.off { background: var(--closed-bg); color: var(--closed-ink); }
-    .card-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
-    .card-title { margin: 0; font-size: 16px; font-weight: 700; }
-    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--muted); }
-    .pill { background: var(--tag-bg); padding: 3px 7px; border-radius: 6px; }
-    .closed-box {
-      background: #faf7f2;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 9px;
-      font-size: 12px;
-      line-height: 1.4;
-    }
-    .closed-box strong { color: var(--accent); }
-    .desc { margin: 0; font-size: 13px; line-height: 1.45; color: #363c44; }
-    .info-line { font-size: 12px; color: var(--muted); line-height: 1.4; }
-    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      padding: 6px 9px;
-      border-radius: 7px;
-      font-size: 11px;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .map-panel {
-      position: sticky;
-      top: 122px;
-      height: calc(100vh - 146px);
-      min-height: 420px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      background: var(--surface);
-    }
-    #map { width: 100%; height: 100%; }
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1f2328;
-      color: #fff;
-      padding: 9px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 99;
-    }
-    .toast.show { opacity: 1; }
-    @media (max-width: 960px) {
-      .layout { grid-template-columns: 1fr; }
-      .map-panel { position: static; height: 340px; }
-    }
+    :root{--bg:#F6F1EA;--card:#FFFFFF;--tx:#2C2119;--mu:#766658;--ac:#9E6D3B;--dk:#4A3525;--bd:#E5DACA;--stay:#B34535}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:"Noto Sans KR",-apple-system,sans-serif;background:var(--bg);color:var(--tx)}
+    .wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;gap:12px;padding:14px}
+    .head{background:var(--dk);color:#FFF;padding:16px;border-radius:18px}
+    .head h1{font-size:19px;margin-bottom:4px}
+    .head p{font-size:12.5px;opacity:.88}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    .tab{border:1px solid var(--bd);background:#FFF;color:var(--tx);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+    .tab.active{background:var(--dk);color:#FFF;border-color:var(--dk)}
+    #map{width:100%;height:300px;border-radius:18px;border:1px solid var(--bd);overflow:hidden;background:#EAE3D9}
+    .pin-stay{background:var(--stay);color:#FFF;border:2px solid #FFF;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.28);transform:translate(-50%,-50%)}
+    .pin-shop{background:var(--dk);color:#FFF;border:2px solid #FFF;border-radius:999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.22);transform:translate(-50%,-50%)}
+    .list{display:flex;flex-direction:column;gap:9px}
+    .item{background:var(--card);border:1px solid var(--bd);border-radius:15px;padding:13px 14px;cursor:pointer}
+    .item.active{border-color:var(--ac);box-shadow:0 0 0 2px rgba(158,109,59,.18)}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .name{font-size:14.5px;font-weight:700}
+    .cat{font-size:11px;color:var(--ac);background:#F3E9DC;padding:3px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+    .addr{font-size:12px;color:var(--mu);margin-top:4px}
+    .map-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .map-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:700;color:#FFF}
+    .map-btn.naver{background:#03C75A}
+    .map-btn.google{background:#4285F4}
+    .badge{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:4px;background:rgba(255,255,255,.25);font-size:10.5px;font-weight:800}
   </style>
 </head>
 <body>
-  <div id="kakaoBanner" class="kakao-banner">
-    <span id="kakaoBannerText">카카오톡 인앱 브라우저에서는 지도 앱 실행이 제한될 수 있습니다.</span>
-    <button id="openExternalBtn" type="button">외부 브라우저로 열기</button>
+  <div class="wrap">
+    <header class="head">
+      <h1>서면 쇼핑 가이드</h1>
+      <p>백화점 · 할인매장 · 시장 · 특색상점 (기준: 라온스테이 서면)</p>
+    </header>
+    <nav class="tabs" id="catTabs">
+      <button type="button" class="tab active" data-cat="ALL">전체</button>
+      <button type="button" class="tab" data-cat="백화점">백화점</button>
+      <button type="button" class="tab" data-cat="할인매장">할인매장</button>
+      <button type="button" class="tab" data-cat="시장">시장</button>
+      <button type="button" class="tab" data-cat="특색상점">특색상점</button>
+    </nav>
+    <div id="map"></div>
+    <main class="list" id="shopList"></main>
   </div>
-
-  <div id="closedNoticeBanner" class="closed-notice-banner" role="region" aria-label="휴무일 안내">
-    <div class="closed-notice-inner">
-      <strong id="closedNoticeText">휴무일 주의: 월요일은 대형·창고형 매장(트레이더스 12/28·롯데 월 1회)과 일부 개인 상점, 일요일은 서면시장·일부 부전시장 점포가 휴무일 수 있습니다.</strong>
-      <div class="closed-notice-chips">
-        <span class="closed-chip" id="chipMon">월요일: 트레이더스·롯데(월1회)·전포 일부</span>
-        <span class="closed-chip" id="chipSun">일요일: 서면시장·부전시장 일부</span>
-      </div>
-    </div>
-  </div>
-
-  <header>
-    <div class="header-top">
-      <div>
-        <h1 id="pageTitle">서면 · 전포 쇼핑 & 특색 상점 가이드</h1>
-        <div id="pageSubtitle" class="subtitle">라온스테이 서면 출발 · 백화점 · 할인매장 · 전통시장 · 개인 상점 (휴무일 표기)</div>
-      </div>
-      <div class="lang-bar" id="langBar">
-        <button class="lang-btn active" data-lang="ko">한국어</button>
-        <button class="lang-btn" data-lang="en">English</button>
-        <button class="lang-btn" data-lang="zh-CN">简体中文</button>
-        <button class="lang-btn" data-lang="zh-TW">繁體中文</button>
-        <button class="lang-btn" data-lang="ja">日本語</button>
-      </div>
-    </div>
-    <div class="controls">
-      <button class="filter-btn active" data-cat="ALL" id="catAll">전체</button>
-      <button class="filter-btn" data-cat="DEPT" id="catDept">백화점</button>
-      <button class="filter-btn" data-cat="WAREHOUSE" id="catWh">할인·창고형</button>
-      <button class="filter-btn" data-cat="MARKET" id="catMkt">전통시장</button>
-      <button class="filter-btn" data-cat="SHOP" id="catShop">개인·특색 상점</button>
-      <button class="filter-btn" data-cat="SUN_OPEN" id="catSun">일요일 영업</button>
-      <button class="sort-btn" id="sortReviewsBtn">Google 100+ 정렬</button>
-      <input id="searchInput" class="search-input" type="search" placeholder="상점명, 휴무일, 주소 검색" />
-    </div>
-  </header>
-
-  <main class="layout">
-    <section class="cards" id="cardsGrid"></section>
-    <aside class="map-panel"><div id="map"></div></aside>
-  </main>
-
-  <div id="toast" class="toast"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const I18N = {
-      ko: {
-        title: "서면 · 전포 쇼핑 & 특색 상점 가이드",
-        subtitle: "라온스테이 서면 출발 · 백화점 · 할인매장 · 전통시장 · 개인 상점 (휴무일 표기)",
-        closedNotice: "휴무일 주의: 월요일은 대형·창고형 매장(트레이더스 12/28·롯데 월 1회)과 일부 개인 상점, 일요일은 서면시장·일부 부전시장 점포가 휴무일 수 있습니다.",
-        chipMon: "월요일: 트레이더스·롯데(월1회)·전포 일부",
-        chipSun: "일요일: 서면시장·부전시장 일부",
-        all: "전체", dept: "백화점", wh: "할인·창고형", mkt: "전통시장", shop: "개인·특색 상점", sun: "일요일 영업",
-        sort100: "Google 100+ 정렬", searchPh: "상점명, 휴무일, 주소 검색",
-        reviews: "Google 리뷰", hours: "영업시간", closedLabel: "휴무일", access: "도보·대중교통",
-        copyName: "검색어 복사", copyAddr: "주소 복사", naver: "네이버지도", webSearch: "웹 검색",
-        copied: "클립보드에 복사되었습니다.",
-        kakaoBanner: "카카오톡 인앱 브라우저에서는 지도 앱 실행이 제한될 수 있습니다.",
-        openExternal: "외부 브라우저로 열기",
-        statusOpen: "영업 예정", statusWarn: "변동 확인", statusOff: "정기휴무 유의",
-        catLabels: { DEPT: "백화점", WAREHOUSE: "할인·창고형", MARKET: "전통시장", SHOP: "개인·특색 상점" }
-      },
-      en: {
-        title: "Seomyeon & Jeonpo Shopping Guide (Closed Days)",
-        subtitle: "From LAONSTAY Seomyeon · Dept. · Warehouse · Markets · Indie Shops",
-        closedNotice: "Closure alert: On Mondays, warehouse/dept. stores (Traders Dec 28, Lotte monthly) & some indies may close; on Sundays, Seomyeon Market & some Bujeon stalls close.",
-        chipMon: "Mon: Traders, Lotte (1x/mo), some Jeonpo",
-        chipSun: "Sun: Seomyeon Market, some Bujeon",
-        all: "All", dept: "Dept. Stores", wh: "Warehouse", mkt: "Markets", shop: "Indie Shops", sun: "Open Sundays",
-        sort100: "Google 100+ Sort", searchPh: "Search name, closed day, address",
-        reviews: "Google Reviews", hours: "Hours", closedLabel: "Closed", access: "Walk / Transit",
-        copyName: "Copy Query", copyAddr: "Copy Address", naver: "Naver Map", webSearch: "Web Search",
-        copied: "Copied to clipboard.",
-        kakaoBanner: "Map apps may be restricted inside KakaoTalk's in-app browser.",
-        openExternal: "Open External",
-        statusOpen: "Open", statusWarn: "Verify", statusOff: "Closed Day",
-        catLabels: { DEPT: "Dept. Store", WAREHOUSE: "Warehouse", MARKET: "Market", SHOP: "Indie Shop" }
-      },
-      "zh-CN": {
-        title: "西面·田浦 购物指南（含休息日）",
-        subtitle: "从釜山莱恩住宿西面出发 · 百货 · 仓储 · 传统市场 · 特色小店",
-        closedNotice: "休息日提示：周一仓储/百货（Traders 12/28、乐天每月1次）及部分小店可能休息；周日西面市场及部分釜田市场摊位休息。",
-        chipMon: "周一：Traders、乐天（月1次）、田浦部分",
-        chipSun: "周日：西面市场、釜田部分",
-        all: "全部", dept: "百货商场", wh: "折扣仓储", mkt: "传统市场", shop: "特色小店", sun: "周日营业",
-        sort100: "Google 100+ 排序", searchPh: "搜索店名、休息日或地址",
-        reviews: "Google 评论", hours: "营业时间", closedLabel: "休息日", access: "步行/公共交通",
-        copyName: "复制搜索词", copyAddr: "复制地址", naver: "Naver 地图", webSearch: "网页搜索",
-        copied: "已复制到剪贴板。",
-        kakaoBanner: "在 KakaoTalk 内置浏览器中可能无法正常唤起地图应用。",
-        openExternal: "外部浏览器打开",
-        statusOpen: "营业", statusWarn: "需核对", statusOff: "有公休",
-        catLabels: { DEPT: "百货商场", WAREHOUSE: "折扣仓储", MARKET: "传统市场", SHOP: "特色小店" }
-      },
-      "zh-TW": {
-        title: "西面·田浦 購物指南（含公休日）",
-        subtitle: "從釜山萊恩住宿西面出發 · 百貨 · 倉儲 · 傳統市場 · 特色小店",
-        closedNotice: "公休日提醒：週一倉儲/百貨（Traders 12/28、樂天每月1次）及部分小店可能公休；週日西面市場及部分釜田市場攤位公休。",
-        chipMon: "週一：Traders、樂天（月1次）、田浦部分",
-        chipSun: "週日：西面市場、釜田部分",
-        all: "全部", dept: "百貨商場", wh: "折扣倉儲", mkt: "傳統市場", shop: "特色小店", sun: "週日營業",
-        sort100: "Google 100+ 排序", searchPh: "搜尋店名、公休日或地址",
-        reviews: "Google 評論", hours: "營業時間", closedLabel: "公休日", access: "步行/大眾運輸",
-        copyName: "複製搜尋詞", copyAddr: "複製地址", naver: "Naver 地圖", webSearch: "網頁搜尋",
-        copied: "已複製到剪貼簿。",
-        kakaoBanner: "在 KakaoTalk 內建瀏覽器中可能無法正常開啟地圖 App。",
-        openExternal: "外部瀏覽器開啟",
-        statusOpen: "營業", statusWarn: "需核對", statusOff: "有公休",
-        catLabels: { DEPT: "百貨商場", WAREHOUSE: "折扣倉儲", MARKET: "傳統市場", SHOP: "特色小店" }
-      },
-      ja: {
-        title: "西面・田浦 ショッピングガイド（定休日表示）",
-        subtitle: "ラオンステイ西面発 · 百貨店 · 倉庫型 · 伝統市場 · 個性ショップ",
-        closedNotice: "定休日注意：月曜は倉庫/百貨店（Traders 12/28・ロッテ月1回）や一部個人店、日曜は西面市場・釜田市場の一部が休業する場合があります。",
-        chipMon: "月曜：Traders・ロッテ（月1回）・田浦一部",
-        chipSun: "日曜：西面市場・釜田一部",
-        all: "すべて", dept: "百貨店", wh: "倉庫・割引", mkt: "伝統市場", shop: "個性ショップ", sun: "日曜営業",
-        sort100: "Google 100+ 並び替え", searchPh: "店名・定休日・住所検索",
-        reviews: "Googleレビュー", hours: "営業時間", closedLabel: "定休日", access: "徒歩・公共交通",
-        copyName: "検索語コピー", copyAddr: "住所コピー", naver: "Naverマップ", webSearch: "Web検索",
-        copied: "クリップボードにコピーしました。",
-        kakaoBanner: "カカオトーク内ブラウザでは地図アプリ起動が制限される場合があります。",
-        openExternal: "外部ブラウザで開く",
-        statusOpen: "営業", statusWarn: "要確認", statusOff: "定休あり",
-        catLabels: { DEPT: "百貨店", WAREHOUSE: "倉庫・割引", MARKET: "伝統市場", SHOP: "個性ショップ" }
-      }
+    const STAY_PIN = {
+      name: "라온스테이 서면",
+      address: "부산광역시 부산진구 부전동 156-51",
+      lat: 35.1586,
+      lng: 129.0600
     };
 
-    const SPOTS = [
-      {
-        id: "lotte-dept",
-        cat: "DEPT",
-        openSunday: true,
-        statusType: "warn",
-        closedDays: [1],
-        lat: 35.1566, lng: 129.0596,
-        googleReviews: 5200,
-        img: "./images/shop_01.jpg",
-        name: { ko: "롯데백화점 부산본점", en: "Lotte Department Store Busan Main", "zh-CN": "乐天百货 釜山总店", "zh-TW": "樂天百貨 釜山總店", ja: "ロッテ百貨店 釜山本店" },
-        addr: { ko: "부산 부산진구 가야대로 772", en: "772 Gaya-daero, Busanjin-gu, Busan", "zh-CN": "釜山镇区伽倻大路772", "zh-TW": "釜山鎮區伽倻大路772", ja: "釜山広域市釜山鎮区伽倻大路772" },
-        hours: { ko: "10:30 ~ 20:00 (금~일 20:30)", en: "10:30–20:00 (Fri–Sun 20:30)", "zh-CN": "10:30–20:00（周五至周日 20:30）", "zh-TW": "10:30–20:00（週五至週日 20:30）", ja: "10:30〜20:00（金〜日 20:30）" },
-        closed: { ko: "월 1회 월요일 정기휴점(2026년 12월 21일 휴점·설/추석 당일)", en: "1 Mon/month (Dec 21, 2026 closed; Lunar NY/Chuseok)", "zh-CN": "每月1次周一公休（2026年12月21日已休；中秋/春节当天）", "zh-TW": "每月1次週一公休（2026年12月21日已休；中秋/春節當天）", ja: "月1回月曜定休（2026年12月21日休館・名節当日）" },
-        access: { ko: "도보 약 5분", en: "5 min walk", "zh-CN": "步行约5分钟", "zh-TW": "步行約5分鐘", ja: "徒歩約5分" },
-        desc: { ko: "면세·화장품·패션·기념품 쇼핑이 편리한 서면 대표 백화점입니다.", en: "Main Seomyeon mall for K-beauty, fashion, and tax-free shopping.", "zh-CN": "西面核心百货，美妆、服饰与免税购物齐全。", "zh-TW": "西面核心百貨，美妝、服飾與免稅購物齊全。", ja: "コスメ・ファッション・免税が揃う西面の主力百貨店です。" }
-      },
-      {
-        id: "traders-seomyeon",
-        cat: "WAREHOUSE",
-        openSunday: true,
-        statusType: "off",
-        closedDays: [1],
-        lat: 35.1649, lng: 129.0548,
-        googleReviews: 1900,
-        img: "./images/shop_02.jpg",
-        name: { ko: "트레이더스 홀세일 클럽 서면점", en: "Traders Wholesale Club Seomyeon", "zh-CN": "Traders 仓储会员店 西面店", "zh-TW": "Traders 倉儲會員店 西面店", ja: "トレーダース 西面店" },
-        addr: { ko: "부산 부산진구 중앙대로 889", en: "889 Jungang-daero, Busanjin-gu, Busan", "zh-CN": "釜山镇区中央大路889", "zh-TW": "釜山鎮區中央大路889", ja: "釜山広域市釜山鎮区中央大路889" },
-        hours: { ko: "10:00 ~ 23:00", en: "10:00–23:00", "zh-CN": "10:00–23:00", "zh-TW": "10:00–23:00", ja: "10:00〜23:00" },
-        closed: { ko: "매월 둘째·넷째 월요일 휴무 (2026년 12월 28일 휴무)", en: "2nd & 4th Mondays (Dec 28, 2026 closed)", "zh-CN": "每月第2、4个周一休息（2026年12月28日休息）", "zh-TW": "每月第2、4個週一公休（2026年12月28日公休）", ja: "第2・第4月曜定休（2026年12月28日休業）" },
-        access: { ko: "지하철·도보 약 12분", en: "12 min walk / transit", "zh-CN": "步行/地铁约12分钟", "zh-TW": "步行/地鐵約12分鐘", ja: "徒歩・地下鉄約12分" },
-        desc: { ko: "대용량 과자·견과·생활용품을 구매할 수 있는 창고형 할인매장입니다.", en: "Warehouse club for bulk snacks, nuts, and household items.", "zh-CN": "适合批量采购零食、坚果与日用品的仓储店。", "zh-TW": "適合批量採購零食、堅果與日用品的倉儲店。", ja: "お菓子・ナッツ・日用品のまとめ買いに便利です。" }
-      },
-      {
-        id: "seomyeon-market",
-        cat: "MARKET",
-        openSunday: false,
-        statusType: "off",
-        closedDays: [0],
-        lat: 35.1545, lng: 129.0616,
-        googleReviews: 680,
-        img: "./images/shop_03.jpg",
-        name: { ko: "서면시장", en: "Seomyeon Market", "zh-CN": "西面传统市场", "zh-TW": "西面傳統市場", ja: "西面市場" },
-        addr: { ko: "부산 부산진구 서면로 56", en: "56 Seomyeon-ro, Busanjin-gu, Busan", "zh-CN": "釜山镇区西面路56", "zh-TW": "釜山鎮區西面路56", ja: "釜山広域市釜山鎮区西面路56" },
-        hours: { ko: "월~금 07:00 ~ 21:00, 토 09:00 ~ 21:00", en: "Mon–Fri 07:00–21:00, Sat 09:00–21:00", "zh-CN": "周一至周五 07:00–21:00，周六 09:00–21:00", "zh-TW": "週一至週五 07:00–21:00，週六 09:00–21:00", ja: "月〜金 07:00〜21:00、土 09:00〜21:00" },
-        closed: { ko: "매주 일요일 정기휴무", en: "Closed Sundays", "zh-CN": "每周日休息", "zh-TW": "每週日公休", ja: "毎週日曜定休" },
-        access: { ko: "도보 약 7분", en: "7 min walk", "zh-CN": "步行约7分钟", "zh-TW": "步行約7分鐘", ja: "徒歩約7分" },
-        desc: { ko: "분식·반찬·식재료가 모인 전통시장입니다.", en: "Neighborhood market for snacks, side dishes, and groceries.", "zh-CN": "汇集小吃、小菜与食材的传统市场。", "zh-TW": "匯集小吃、小菜與食材的傳統市場。", ja: "粉食・おかず・食材が揃う伝統市場です。" }
-      },
-      {
-        id: "bujeon-market",
-        cat: "MARKET",
-        openSunday: true,
-        statusType: "warn",
-        closedDays: [0],
-        lat: 35.1612, lng: 129.0631,
-        googleReviews: 1450,
-        img: "./images/shop_04.jpg",
-        name: { ko: "부전마켓타운(부전시장)", en: "Bujeon Market Town", "zh-CN": "釜田市场城", "zh-TW": "釜田市場城", ja: "釜田マーケットタウン" },
-        addr: { ko: "부산 부산진구 중앙대로번길 15", en: "15 Jungang-daero-beongil, Busanjin-gu, Busan", "zh-CN": "釜山镇区中央大路番街15", "zh-TW": "釜山鎮區中央大路番街15", ja: "釜山広域市釜山鎮区中央大路番街15" },
-        hours: { ko: "06:00 ~ 20:00 (점포별 상이)", en: "06:00–20:00 (varies by stall)", "zh-CN": "06:00–20:00（依摊位而定）", "zh-TW": "06:00–20:00（依攤位而定）", ja: "06:00〜20:00（店舗別）" },
-        closed: { ko: "점포별 상이 (일부 일요일 휴무)", en: "Varies by stall (some closed Sun)", "zh-CN": "依摊位而定（部分周日休息）", "zh-TW": "依攤位而定（部分週日公休）", ja: "店舗別（一部日曜定休）" },
-        access: { ko: "도보 약 13분", en: "13 min walk", "zh-CN": "步行约13分钟", "zh-TW": "步行約13分鐘", ja: "徒歩約13分" },
-        desc: { ko: "건어물·과일·한과 선물 고르기에 좋은 시장입니다.", en: "Great for dried seafood, fruit, and Korean snacks.", "zh-CN": "适合挑选干货、水果与韩式点心。", "zh-TW": "適合挑選乾貨、水果與韓式點心。", ja: "乾物・果物・お菓子のお土産に最適です。" }
-      },
-      {
-        id: "object-seomyeon",
-        cat: "SHOP",
-        openSunday: true,
-        statusType: "open",
-        closedDays: [],
-        lat: 35.1578, lng: 129.0637,
-        googleReviews: 720,
-        img: "./images/shop_05.jpg",
-        name: { ko: "오브젝트 서면점", en: "OBJECT Seomyeon", "zh-CN": "OBJECT 西面店", "zh-TW": "OBJECT 西面店", ja: "オブジェクト 西面店" },
-        addr: { ko: "부산 부산진구 전포대로 203 1층", en: "1F, 203 Jeonpo-daero, Busanjin-gu, Busan", "zh-CN": "釜山镇区田浦大路203 1楼", "zh-TW": "釜山鎮區田浦大路203 1樓", ja: "釜山広域市釜山鎮区田浦大路203 1階" },
-        hours: { ko: "매일 12:00 ~ 21:00", en: "Daily 12:00–21:00", "zh-CN": "每日 12:00–21:00", "zh-TW": "每日 12:00–21:00", ja: "毎日 12:00〜21:00" },
-        closed: { ko: "연중무휴 (변동 시 공식 공지)", en: "Open daily (check notice for changes)", "zh-CN": "全年无休（变动以公告为准）", "zh-TW": "全年無休（變動以公告為準）", ja: "年中無休（変更は公式案内）" },
-        access: { ko: "도보 약 9분", en: "9 min walk", "zh-CN": "步行约9分钟", "zh-TW": "步行約9分鐘", ja: "徒歩約9分" },
-        desc: { ko: "문구·일러스트 굿즈·소품을 큐레이션하는 디자인 숍입니다.", en: "Curated Korean stationery, prints, and lifestyle goods.", "zh-CN": "文具、插画周边与生活杂货选物店。", "zh-TW": "文具、插畫周邊與生活雜貨選物店。", ja: "文具・イラスト・雑貨のセレクトショップです。" }
-      },
-      {
-        id: "balansa-jeonpo",
-        cat: "SHOP",
-        openSunday: true,
-        statusType: "warn",
-        closedDays: [],
-        lat: 35.1604, lng: 129.0642,
-        googleReviews: 890,
-        img: "./images/shop_06.jpg",
-        name: { ko: "발란사 (BALANSA)", en: "BALANSA Jeonpo", "zh-CN": "BALANSA 田浦店", "zh-TW": "BALANSA 田浦店", ja: "バランサ 田浦店" },
-        addr: { ko: "부산 부산진구 전포대로255번길 37 1층", en: "1F, 37 Jeonpo-daero 255beon-gil, Busanjin-gu, Busan", "zh-CN": "釜山镇区田浦大路255弄37 1楼", "zh-TW": "釜山鎮區田浦大路255弄37 1樓", ja: "釜山広域市釜山鎮区田浦大路255番キル37 1階" },
-        hours: { ko: "매일 12:00 ~ 19:00", en: "Daily 12:00–19:00", "zh-CN": "每日 12:00–19:00", "zh-TW": "每日 12:00–19:00", ja: "毎日 12:00〜19:00" },
-        closed: { ko: "정기휴무 미고정 (재고정리·행사 시 임시휴무)", en: "No fixed day (occasional inventory/event closures)", "zh-CN": "无固定休息日（盘点/活动时临休）", "zh-TW": "無固定公休日（盤點/活動時臨休）", ja: "定休日不定（棚卸し・催事時臨休）" },
-        access: { ko: "도보 약 12분", en: "12 min walk", "zh-CN": "步行约12分钟", "zh-TW": "步行約12分鐘", ja: "徒歩約12分" },
-        desc: { ko: "부산 로컬 스트리트 브랜드와 그래픽 굿즈를 판매합니다.", en: "Busan streetwear label with graphic tees and caps.", "zh-CN": "釜山本土街头品牌与联名单品。", "zh-TW": "釜山本土街頭品牌與聯名單品。", ja: "釜山発ストリートブランドとグッズが揃います。" }
-      },
-      {
-        id: "objet-sangga",
-        cat: "SHOP",
-        openSunday: true,
-        statusType: "warn",
-        closedDays: [],
-        lat: 35.1583, lng: 129.0636,
-        googleReviews: 310,
-        img: "./images/shop_07.jpg",
-        name: { ko: "옵젵상가 서면점", en: "Objet Sangga Seomyeon", "zh-CN": "Objet Sangga 西面店", "zh-TW": "Objet Sangga 西面店", ja: "オブジェサンガ 西面店" },
-        addr: { ko: "부산 부산진구 전포대로209번길 11", en: "11 Jeonpo-daero 209beon-gil, Busanjin-gu, Busan", "zh-CN": "釜山镇区田浦大路209弄11", "zh-TW": "釜山鎮區田浦大路209弄11", ja: "釜山広域市釜山鎮区田浦大路209番キル11" },
-        hours: { ko: "매일 12:00 ~ 20:00", en: "Daily 12:00–20:00", "zh-CN": "每日 12:00–20:00", "zh-TW": "每日 12:00–20:00", ja: "毎日 12:00〜20:00" },
-        closed: { ko: "정기휴무 미고정 (방문 전 SNS 확인 권장)", en: "No fixed day (check SNS before visit)", "zh-CN": "无固定休息日（建议提前看社媒）", "zh-TW": "無固定公休日（建議提前看社群）", ja: "定休日不定（来館前SNS確認推奨）" },
-        access: { ko: "도보 약 10분", en: "10 min walk", "zh-CN": "步行约10分钟", "zh-TW": "步行約10分鐘", ja: "徒歩約10分" },
-        desc: { ko: "전포 골목의 소형 오브제·키링·선물 상점입니다.", en: "Cozy Jeonpo shop for keychains and gifts.", "zh-CN": "田浦小巷的钥匙扣与伴手礼店。", "zh-TW": "田浦小巷的鑰匙圈與伴手禮店。", ja: "田浦路地のキーホルダー・ギフト雑貨店です。" }
-      },
-      {
-        id: "jeonpo-cafe-st",
-        cat: "SHOP",
-        openSunday: true,
-        statusType: "warn",
-        closedDays: [1],
-        lat: 35.1563, lng: 129.0648,
-        googleReviews: 2400,
-        img: "./images/shop_08.jpg",
-        name: { ko: "전포 카페거리 소품·편집 골목", en: "Jeonpo Cafe St. Indie Row", "zh-CN": "田浦咖啡街选物巷", "zh-TW": "田浦咖啡街選物巷", ja: "田浦カフェ通り雑貨エリア" },
-        addr: { ko: "부산 부산진구 동천로 92 일대", en: "Around 92 Dongcheon-ro, Busanjin-gu, Busan", "zh-CN": "釜山镇区东川路92一带", "zh-TW": "釜山鎮區東川路92一帶", ja: "釜山広域市釜山鎮区東川路92一帯" },
-        hours: { ko: "매장별 상이 (보통 11:00 ~ 21:00)", en: "Varies (mostly 11:00–21:00)", "zh-CN": "依店铺而定（多为 11:00–21:00）", "zh-TW": "依店鋪而定（多為 11:00–21:00）", ja: "店舗別（11:00〜21:00中心）" },
-        closed: { ko: "매장별 상이 (개인 상점 월·화 휴무 비율 높음)", en: "Varies by shop (many indies close Mon/Tue)", "zh-CN": "依店铺而定（部分小店周一/周二休）", "zh-TW": "依店鋪而定（部分小店週一/週二休）", ja: "店舗別（個人店は月・火定休多め）" },
-        access: { ko: "도보 약 10분", en: "10 min walk", "zh-CN": "步行约10分钟", "zh-TW": "步行約10分鐘", ja: "徒歩約10分" },
-        desc: { ko: "향수·빈티지·소규모 편집숍이 모인 산책 골목입니다.", en: "Walkable cluster of fragrances, vintage, and boutiques.", "zh-CN": "聚集香氛、古着与买手店的步行街区。", "zh-TW": "聚集香氛、古著與買手店的步行街區。", ja: "フレグランス・古着・雑貨店が並ぶエリアです。" }
-      }
+    const ALLOWED_CATS = new Set(["백화점", "할인매장", "시장", "특색상점"]);
+    const DINING_BLOCK_RE = /(맛집|식당|국밥|카페|커피|베이커리|포차|횟집|고기|삼겹|치킨|분식|초밥|라멘)/i;
+
+    const RAW_SHOPS = [
+      { id: "d1", name: "롯데백화점 부산본점", category: "백화점", address: "부산광역시 부산진구 가야대로 772" },
+      { id: "m1", name: "트레이더스 홀세일 클럽 서면점", category: "할인매장", address: "부산광역시 부산진구 시민공원로 31" },
+      { id: "k1", name: "부전시장", category: "시장", address: "부산광역시 부산진구 중앙대로783번길 23" },
+      { id: "k2", name: "서면지하도상가 서면몰", category: "시장", address: "부산광역시 부산진구 중앙대로 지하 717" },
+      { id: "s1", name: "옵젵상가 서면점", category: "특색상점", address: "부산광역시 부산진구 전포대로209번길 11" },
+      { id: "s2", name: "오월상점 부산전포점 maystore SELECT SHOP", category: "특색상점", address: "부산광역시 부산진구 전포대로209번길 9" },
+      { id: "s3", name: "띵스오브노트 전포점", category: "특색상점", address: "부산광역시 부산진구 서전로58번길 6 1층" },
+      { id: "s4", name: "별 한 스푼", category: "특색상점", address: "부산광역시 부산진구 서전로46번길 62-4" },
+      { id: "s5", name: "트윈에뚜왈", category: "특색상점", address: "부산광역시 부산진구 전포동 676-30" }
     ];
 
-    let currentLang = "ko";
-    let currentCat = "ALL";
-    let sortByReviews = false;
-    let searchQuery = "";
-    let activeId = null;
+    const SHOPS = RAW_SHOPS.filter(s => ALLOWED_CATS.has(s.category) && !DINING_BLOCK_RE.test(s.name));
+    let activeCat = "ALL";
 
-    const map = L.map("map").setView([35.1585, 129.0615], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
-    const markers = {};
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    function buildMapUrls(place) {
+      const q = `${place.name} ${place.address || "부산 서면"}`.trim();
+      return {
+        naver: `https://map.naver.com/p/search/${encodeURIComponent(q)}`,
+        google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+      };
     }
 
-    function copyText(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(I18N[currentLang].copied));
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        showToast(I18N[currentLang].copied);
-      }
+    function mapButtonsHtml(place) {
+      const u = buildMapUrls(place);
+      return `
+        <div class="map-grid" onclick="event.stopPropagation()">
+          <a class="map-btn naver" href="${u.naver}" target="_blank" rel="noopener noreferrer">
+            <span class="badge">N</span><span>네이버지도 ↗</span>
+          </a>
+          <a class="map-btn google" href="${u.google}" target="_blank" rel="noopener noreferrer">
+            <span class="badge">G</span><span>구글지도 ↗</span>
+          </a>
+        </div>
+      `;
     }
 
-    function detectKakaoInApp() {
-      if (/KAKAOTALK/i.test(navigator.userAgent || "")) {
-        document.getElementById("kakaoBanner").style.display = "flex";
-      }
-    }
+    const map = L.map("map", { zoomControl: true }).setView([STAY_PIN.lat, STAY_PIN.lng], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
 
-    document.getElementById("openExternalBtn").addEventListener("click", () => {
-      location.href = "kakaotalk://web/openurl?url=" + encodeURIComponent(location.href);
-    });
+    const stayIcon = L.divIcon({ className: "", html: `<div class="pin-stay">라온스테이</div>`, iconSize: [0, 0] });
+    L.marker([STAY_PIN.lat, STAY_PIN.lng], { icon: stayIcon, zIndexOffset: 1000 })
+      .addTo(map)
+      .bindPopup(`<b>${STAY_PIN.name}</b><br><small>${STAY_PIN.address}</small>${mapButtonsHtml(STAY_PIN)}`);
 
-    function buildNaverMapUrl(spot) {
-      return `https://map.naver.com/v5/search/${encodeURIComponent(spot.name.ko + " " + spot.addr.ko)}`;
-    }
-
-    function buildWebSearchUrl(spot) {
-      return `https://www.google.com/search?q=${encodeURIComponent(spot.name[currentLang] || spot.name.ko)}`;
-    }
-
-    function applyI18n() {
-      const t = I18N[currentLang];
-      document.getElementById("pageTitle").textContent = t.title;
-      document.getElementById("pageSubtitle").textContent = t.subtitle;
-      document.getElementById("closedNoticeText").textContent = t.closedNotice;
-      document.getElementById("chipMon").textContent = t.chipMon;
-      document.getElementById("chipSun").textContent = t.chipSun;
-      document.getElementById("catAll").textContent = t.all;
-      document.getElementById("catDept").textContent = t.dept;
-      document.getElementById("catWh").textContent = t.wh;
-      document.getElementById("catMkt").textContent = t.mkt;
-      document.getElementById("catShop").textContent = t.shop;
-      document.getElementById("catSun").textContent = t.sun;
-      document.getElementById("sortReviewsBtn").textContent = t.sort100;
-      document.getElementById("searchInput").placeholder = t.searchPh;
-      document.getElementById("kakaoBannerText").textContent = t.kakaoBanner;
-      document.getElementById("openExternalBtn").textContent = t.openExternal;
-    }
+    const shopLayer = L.layerGroup().addTo(map);
 
     function render() {
-      applyI18n();
-      const t = I18N[currentLang];
-      const q = searchQuery.trim().toLowerCase();
-
-      let list = SPOTS.filter((s) => {
-        if (currentCat === "SUN_OPEN" && !s.openSunday) return false;
-        if (currentCat !== "ALL" && currentCat !== "SUN_OPEN" && s.cat !== currentCat) return false;
-        if (!q) return true;
-        const hay = [
-          s.name.ko, s.name.en, s.name["zh-CN"], s.name["zh-TW"], s.name.ja,
-          s.closed.ko, s.closed.en, s.closed["zh-CN"], s.closed["zh-TW"], s.closed.ja,
-          s.addr.ko, s.addr.en
-        ].join(" ").toLowerCase();
-        return hay.includes(q);
-      });
-
-      if (sortByReviews) list = [...list].sort((a, b) => b.googleReviews - a.googleReviews);
-
-      const grid = document.getElementById("cardsGrid");
-      grid.innerHTML = "";
-      Object.values(markers).forEach((m) => map.removeLayer(m));
-
-      list.forEach((spot) => {
-        const title = spot.name[currentLang] || spot.name.ko;
-        const addr = spot.addr[currentLang] || spot.addr.ko;
-        const hours = spot.hours[currentLang] || spot.hours.ko;
-        const closed = spot.closed[currentLang] || spot.closed.ko;
-        const access = spot.access[currentLang] || spot.access.ko;
-        const desc = spot.desc[currentLang] || spot.desc.ko;
-
-        const statusText = spot.statusType === "open" ? t.statusOpen : spot.statusType === "off" ? t.statusOff : t.statusWarn;
-        const card = document.createElement("article");
-        card.className = "card" + (spot.id === activeId ? " active" : "");
-        card.innerHTML = `
-          <div class="card-img-wrap">
-            <img src="${spot.img}" alt="${title}" onerror="this.style.display='none'" />
-            <span class="badge-cat">${t.catLabels[spot.cat]}</span>
-            <span class="badge-closed ${spot.statusType}">${statusText}</span>
+      const list = activeCat === "ALL" ? SHOPS : SHOPS.filter(s => s.category === activeCat);
+      shopLayer.clearLayers();
+      document.getElementById("shopList").innerHTML = list.map((shop, i) => `
+        <article class="item" data-id="${shop.id}">
+          <div class="top">
+            <div class="name">${i + 1}. ${shop.name}</div>
+            <span class="cat">${shop.category}</span>
           </div>
-          <div class="card-body">
-            <h2 class="card-title">${title}</h2>
-            <div class="meta-row">
-              <span class="pill">${t.reviews} ${spot.googleReviews.toLocaleString()}+</span>
-              <span class="pill">${t.access}: ${access}</span>
-            </div>
-            <div class="closed-box"><strong>${t.closedLabel}:</strong> ${closed}</div>
-            <p class="desc">${desc}</p>
-            <div class="info-line">📍 ${addr}</div>
-            <div class="info-line">🕒 ${t.hours}: ${hours}</div>
-            <div class="actions">
-              <button class="btn copy-name">${t.copyName}</button>
-              <button class="btn copy-addr">${t.copyAddr}</button>
-              <a class="btn primary" href="${buildNaverMapUrl(spot)}" target="_blank" rel="noopener">${t.naver}</a>
-              <a class="btn" href="${buildWebSearchUrl(spot)}" target="_blank" rel="noopener">${t.webSearch}</a>
-            </div>
-          </div>
-        `;
-        card.addEventListener("click", (e) => {
-          if (e.target.closest("a,button")) return;
-          activeId = spot.id;
-          map.setView([spot.lat, spot.lng], 16);
-          markers[spot.id]?.openPopup();
-          render();
-        });
-        card.querySelector(".copy-name").addEventListener("click", () => copyText(title));
-        card.querySelector(".copy-addr").addEventListener("click", () => copyText(addr));
-        grid.appendChild(card);
-
-        const marker = L.marker([spot.lat, spot.lng]).addTo(map).bindPopup(`<strong>${title}</strong><br/>${t.closedLabel}: ${closed}`);
-        marker.on("click", () => { activeId = spot.id; render(); });
-        markers[spot.id] = marker;
-      });
+          <div class="addr">${shop.address}</div>
+          ${mapButtonsHtml(shop)}
+        </article>
+      `).join("");
     }
 
-    document.getElementById("langBar").addEventListener("click", (e) => {
-      const btn = e.target.closest(".lang-btn");
+    document.getElementById("catTabs").addEventListener("click", e => {
+      const btn = e.target.closest("[data-cat]");
       if (!btn) return;
-      currentLang = btn.dataset.lang;
-      document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      activeCat = btn.dataset.cat;
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
       render();
     });
 
-    document.querySelectorAll(".filter-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentCat = btn.dataset.cat;
-        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        render();
-      });
-    });
-
-    document.getElementById("sortReviewsBtn").addEventListener("click", (e) => {
-      sortByReviews = !sortByReviews;
-      e.currentTarget.classList.toggle("active", sortByReviews);
-      render();
-    });
-
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      render();
-    });
-
-    detectKakaoInApp();
     render();
+    window.addEventListener("load", () => setTimeout(() => map.invalidateSize(), 120));
   </script>
 </body>
 </html>
