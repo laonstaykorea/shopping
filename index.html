@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>라온스테이 서면 · 쇼핑 & 특색 상점 가이드 (좌표 정밀 보정)</title>
+  <title>라온스테이 서면 · 쇼핑 & 특색 상점 가이드 (상점별 사진 매칭)</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -166,7 +166,6 @@
       cursor: pointer;
     }
     .stay-pill-btn.secondary { background: #fff; color: var(--stay-bg); }
-    .stay-pill-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .coord-drawer {
       display: none;
       flex-wrap: wrap;
@@ -203,20 +202,18 @@
       flex-direction: column;
     }
     .card.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .card-img-wrap { position: relative; height: 168px; background: #ece7de; }
+    .card-img-wrap { position: relative; height: 176px; background: #ece7de; }
     .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .badge-cat {
       position: absolute; top: 10px; left: 10px;
       background: rgba(31, 35, 40, 0.86); color: #fff;
       font-size: 11px; padding: 4px 8px; border-radius: 999px;
     }
-    .badge-closed {
-      position: absolute; top: 10px; right: 10px;
-      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+    .badge-photo {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(31, 35, 40, 0.72); color: #fff;
+      font-size: 10px; padding: 2px 7px; border-radius: 6px;
     }
-    .badge-closed.open { background: var(--open-bg); color: var(--open-ink); }
-    .badge-closed.warn { background: var(--warn-bg); color: var(--warn-ink); }
-    .badge-closed.off { background: var(--closed-bg); color: var(--closed-ink); }
     .card-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
     .card-title { margin: 0; font-size: 16px; font-weight: 700; }
     .meta-row { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--muted); }
@@ -271,7 +268,7 @@
     <div class="header-top">
       <div>
         <h1 id="pageTitle">서면 · 전포 쇼핑 & 특색 상점 가이드</h1>
-        <div id="pageSubtitle" class="subtitle">라온스테이 서면 출발 · 부전동 156-51 · 16곳</div>
+        <div id="pageSubtitle" class="subtitle">라온스테이 서면 출발 · 부전동 156-51 · 상점별 사진 매칭 (shop_01~16)</div>
       </div>
       <div class="lang-bar" id="langBar">
         <button class="lang-btn active" data-lang="ko">한국어</button>
@@ -305,17 +302,10 @@
         </div>
       </div>
       <div class="coord-drawer" id="coordDrawer">
-        <label>대상:
-          <select id="coordTargetSelect"></select>
-        </label>
-        <label>위도(lat):
-          <input id="coordLatInput" type="number" step="0.000001" />
-        </label>
-        <label>경도(lng):
-          <input id="coordLngInput" type="number" step="0.000001" />
-        </label>
+        <label>대상: <select id="coordTargetSelect"></select></label>
+        <label>위도(lat): <input id="coordLatInput" type="number" step="0.000001" /></label>
+        <label>경도(lng): <input id="coordLngInput" type="number" step="0.000001" /></label>
         <button type="button" class="stay-pill-btn" id="applyCoordBtn">좌표 적용·저장</button>
-        <span style="color:var(--muted)">지도 클릭 시 선택 대상 좌표가 입력됩니다.</span>
       </div>
       <div id="map"></div>
     </aside>
@@ -328,43 +318,75 @@
   <script>
     const COORD_STORAGE_KEY = "laonstay_seomyeon_coords_v3";
 
+    const SHOP_PHOTO_MAP = {
+      "lotte-dept": "./images/shop_01.jpg",
+      "traders-seomyeon": "./images/shop_02.jpg",
+      "seomyeon-market": "./images/shop_03.jpg",
+      "bujeon-market": "./images/shop_04.jpg",
+      "object-seomyeon": "./images/shop_05.jpg",
+      "balansa-jeonpo": "./images/shop_06.jpg",
+      "objet-sangga": "./images/shop_07.jpg",
+      "jeonpo-cafe-st": "./images/shop_08.jpg",
+      "creta-jeonpo": "./images/shop_09.jpg",
+      "things-of-note": "./images/shop_10.jpg",
+      "ete-objet": "./images/shop_11.jpg",
+      "noclaim-jeonpo": "./images/shop_12.jpg",
+      "poset-jeonpo": "./images/shop_13.jpg",
+      "madeby-seomyeon": "./images/shop_14.jpg",
+      "twin-etoile": "./images/shop_15.jpg",
+      "jeonpo-indie-books": "./images/shop_16.jpg"
+    };
+
+    const CAT_THEME = {
+      DEPT: { c1: "#244374", c2: "#4d74b0", tag: "DEPT" },
+      WAREHOUSE: { c1: "#235844", c2: "#48856d", tag: "BULK" },
+      MARKET: { c1: "#954227", c2: "#c77145", tag: "MARKET" },
+      SHOP: { c1: "#553b63", c2: "#856396", tag: "SELECT" }
+    };
+
+    function makeCardArtwork(spot, index) {
+      const theme = CAT_THEME[spot.cat] || CAT_THEME.SHOP;
+      const title = String(spot.name.ko || "").replace(/[<>&"]/g, "").slice(0, 18);
+      const fileLabel = (SHOP_PHOTO_MAP[spot.id] || "").replace("./images/", "") || `shop_${String(index + 1).padStart(2, "0")}.jpg`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="320" viewBox="0 0 600 320">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${theme.c1}"/><stop offset="100%" stop-color="${theme.c2}"/></linearGradient></defs>
+        <rect width="600" height="320" fill="url(#g)"/>
+        <circle cx="515" cy="65" r="105" fill="#ffffff" fill-opacity="0.09"/>
+        <rect x="32" y="206" width="142" height="32" rx="16" fill="#ffffff" fill-opacity="0.2"/>
+        <text x="103" y="227" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" font-family="sans-serif">${theme.tag} · ${fileLabel}</text>
+        <text x="32" y="280" fill="#ffffff" font-size="24" font-weight="700" font-family="sans-serif">${title}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
     const DEFAULT_STAY = {
-      id: "STAY",
-      lat: 35.157500,
-      lng: 129.060200,
-      routeLabelKo: "라온스테이 서면",
-      name: {
-        ko: "라온스테이 서면 (부전동 156-51)",
-        en: "LAONSTAY Seomyeon",
-        "zh-CN": "釜山莱恩住宿 西面店",
-        "zh-TW": "釜山萊恩住宿 西面店",
-        ja: "ラオンステイ西面"
-      },
+      id: "STAY", lat: 35.157500, lng: 129.060200, routeLabelKo: "라온스테이 서면",
+      name: { ko: "라온스테이 서면 (부전동 156-51)", en: "LAONSTAY Seomyeon", "zh-CN": "釜山莱恩住宿 西面店", "zh-TW": "釜山萊恩住宿 西面店", ja: "ラオンステイ西面" },
       pin: { ko: "★ 라온스테이 서면", en: "★ LAONSTAY", "zh-CN": "★ 莱恩住宿", "zh-TW": "★ 萊恩住宿", ja: "★ ラオンステイ" }
     };
 
     const DEFAULT_SPOTS = [
-      { id: "lotte-dept", cat: "DEPT", openSunday: true, statusType: "warn", closedDays: [1], lat: 35.156790, lng: 129.056416, googleReviews: 5200, img: "./images/shop_01.jpg", name: { ko: "롯데백화점 부산본점", en: "Lotte Department Store Busan Main", "zh-CN": "乐天百货 釜山总店", "zh-TW": "樂天百貨 釜山總店", ja: "ロッテ百貨店 釜山本店" }, addr: { ko: "부산 부산진구 가야대로 772", en: "772 Gaya-daero, Busanjin-gu, Busan", "zh-CN": "釜山镇区伽倻大路772", "zh-TW": "釜山鎮區伽倻大路772", ja: "釜山広域市釜山鎮区伽倻大路772" }, hours: { ko: "10:30 ~ 20:00 (금~일 20:30)", en: "10:30–20:00", "zh-CN": "10:30–20:00", "zh-TW": "10:30–20:00", ja: "10:30〜20:00" }, closed: { ko: "월 1회 월요일 정기휴점", en: "1 Mon/month", "zh-CN": "每月1次周一公休", "zh-TW": "每月1次週一公休", ja: "月1回月曜定休" }, desc: { ko: "면세·화장품·패션·기념품 쇼핑이 편리한 서면 대표 백화점입니다.", en: "Main Seomyeon mall.", "zh-CN": "西面核心百货。", "zh-TW": "西面核心百貨。", ja: "西面の主力百貨店です。" } },
-      { id: "traders-seomyeon", cat: "WAREHOUSE", openSunday: true, statusType: "off", closedDays: [1], lat: 35.164900, lng: 129.054800, googleReviews: 1900, img: "./images/shop_02.jpg", name: { ko: "트레이더스 홀세일 클럽 서면점", en: "Traders Wholesale Club Seomyeon", "zh-CN": "Traders 西面店", "zh-TW": "Traders 西面店", ja: "トレーダース 西面店" }, addr: { ko: "부산 부산진구 중앙대로 889", en: "889 Jungang-daero", "zh-CN": "中央大路889", "zh-TW": "中央大路889", ja: "中央大路889" }, hours: { ko: "10:00 ~ 23:00", en: "10:00–23:00", "zh-CN": "10:00–23:00", "zh-TW": "10:00–23:00", ja: "10:00〜23:00" }, closed: { ko: "매월 둘째·넷째 월요일 휴무", en: "2nd & 4th Mon", "zh-CN": "第2、4周周一休", "zh-TW": "第2、4週一休", ja: "第2・4月曜定休" }, desc: { ko: "대용량 과자·견과·생활용품 창고형 할인매장입니다.", en: "Warehouse club.", "zh-CN": "仓储店。", "zh-TW": "倉儲店。", ja: "倉庫型割引店です。" } },
-      { id: "seomyeon-market", cat: "MARKET", openSunday: false, statusType: "off", closedDays: [0], lat: 35.154500, lng: 129.061600, googleReviews: 680, img: "./images/shop_03.jpg", name: { ko: "서면시장", en: "Seomyeon Market", "zh-CN": "西面传统市场", "zh-TW": "西面傳統市場", ja: "西面市場" }, addr: { ko: "부산 부산진구 서면로 56", en: "56 Seomyeon-ro", "zh-CN": "西面路56", "zh-TW": "西面路56", ja: "西面路56" }, hours: { ko: "07:00 ~ 21:00", en: "07:00–21:00", "zh-CN": "07:00–21:00", "zh-TW": "07:00–21:00", ja: "07:00〜21:00" }, closed: { ko: "매주 일요일 정기휴무", en: "Closed Sundays", "zh-CN": "周日休", "zh-TW": "週日休", ja: "日曜定休" }, desc: { ko: "분식·반찬·식재료 전통시장입니다.", en: "Neighborhood market.", "zh-CN": "传统市场。", "zh-TW": "傳統市場。", ja: "伝統市場です。" } },
-      { id: "bujeon-market", cat: "MARKET", openSunday: true, statusType: "warn", closedDays: [0], lat: 35.161200, lng: 129.063100, googleReviews: 1450, img: "./images/shop_04.jpg", name: { ko: "부전마켓타운(부전시장)", en: "Bujeon Market Town", "zh-CN": "釜田市场城", "zh-TW": "釜田市場城", ja: "釜田マーケットタウン" }, addr: { ko: "부산 부산진구 중앙대로번길 15", en: "15 Jungang-daero-beongil", "zh-CN": "中央大路番街15", "zh-TW": "中央大路番街15", ja: "中央大路番街15" }, hours: { ko: "06:00 ~ 20:00", en: "06:00–20:00", "zh-CN": "06:00–20:00", "zh-TW": "06:00–20:00", ja: "06:00〜20:00" }, closed: { ko: "점포별 상이", en: "Varies", "zh-CN": "依摊位", "zh-TW": "依攤位", ja: "店舗別" }, desc: { ko: "건어물·과일·한과 선물 시장입니다.", en: "Market.", "zh-CN": "市场。", "zh-TW": "市場。", ja: "市場です。" } },
-      { id: "object-seomyeon", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.155312, lng: 129.064470, googleReviews: 720, img: "./images/shop_05.jpg", name: { ko: "오브젝트 서면점", en: "OBJECT Seomyeon", "zh-CN": "OBJECT 西面店", "zh-TW": "OBJECT 西面店", ja: "オブジェクト 西面店" }, addr: { ko: "부산 부산진구 전포대로 203 1층", en: "203 Jeonpo-daero", "zh-CN": "田浦大路203", "zh-TW": "田浦大路203", ja: "田浦大路203" }, hours: { ko: "12:00 ~ 21:00", en: "12:00–21:00", "zh-CN": "12:00–21:00", "zh-TW": "12:00–21:00", ja: "12:00〜21:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "全年无休", "zh-TW": "全年無休", ja: "年中無休" }, desc: { ko: "문구·일러스트 디자인 숍입니다.", en: "Stationery shop.", "zh-CN": "文具店。", "zh-TW": "文具店。", ja: "文具店です。" } },
-      { id: "balansa-jeonpo", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [], lat: 35.160400, lng: 129.064200, googleReviews: 890, img: "./images/shop_06.jpg", name: { ko: "발란사 (BALANSA)", en: "BALANSA Jeonpo", "zh-CN": "BALANSA", "zh-TW": "BALANSA", ja: "バランサ" }, addr: { ko: "부산 부산진구 전포대로255번길 37", en: "37 Jeonpo-daero 255beon-gil", "zh-CN": "田浦大路255弄37", "zh-TW": "田浦大路255弄37", ja: "田浦大路255番キル37" }, hours: { ko: "12:00 ~ 19:00", en: "12:00–19:00", "zh-CN": "12:00–19:00", "zh-TW": "12:00–19:00", ja: "12:00〜19:00" }, closed: { ko: "정기휴무 미고정", en: "Varies", "zh-CN": "不定", "zh-TW": "不定", ja: "不定" }, desc: { ko: "부산 로컬 스트리트 브랜드입니다.", en: "Streetwear.", "zh-CN": "街头品牌。", "zh-TW": "街頭品牌。", ja: "ブランド店です。" } },
-      { id: "objet-sangga", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [], lat: 35.158300, lng: 129.063600, googleReviews: 310, img: "./images/shop_07.jpg", name: { ko: "옵젵상가 서면점", en: "Objet Sangga Seomyeon", "zh-CN": "Objet Sangga", "zh-TW": "Objet Sangga", ja: "オブジェサンガ" }, addr: { ko: "부산 부산진구 전포대로209번길 11", en: "11 Jeonpo-daero 209beon-gil", "zh-CN": "田浦大路209弄11", "zh-TW": "田浦大路209弄11", ja: "田浦大路209番キル11" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "정기휴무 미고정", en: "Varies", "zh-CN": "不定", "zh-TW": "不定", ja: "不定" }, desc: { ko: "소형 오브제·키링 상점입니다.", en: "Gift shop.", "zh-CN": "礼品店。", "zh-TW": "禮品店。", ja: "雑貨店です。" } },
-      { id: "jeonpo-cafe-st", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [1], lat: 35.156300, lng: 129.064800, googleReviews: 2400, img: "./images/shop_08.jpg", name: { ko: "전포 카페거리 소품·편집 골목", en: "Jeonpo Cafe St. Indie Row", "zh-CN": "田浦选物巷", "zh-TW": "田浦選物巷", ja: "田浦雑貨エリア" }, addr: { ko: "부산 부산진구 동천로 92 일대", en: "92 Dongcheon-ro", "zh-CN": "东川路92", "zh-TW": "東川路92", ja: "東川路92" }, hours: { ko: "매장별 상이", en: "Varies", "zh-CN": "依店铺", "zh-TW": "依店鋪", ja: "店舗別" }, closed: { ko: "월·화 휴무 다수", en: "Many Mon/Tue", "zh-CN": "多周一/周二", "zh-TW": "多週一/週二", ja: "月・火多め" }, desc: { ko: "향수·빈티지·편집숍 골목입니다.", en: "Boutique alley.", "zh-CN": "选物街。", "zh-TW": "選物街。", ja: "雑貨街です。" } },
-      { id: "creta-jeonpo", cat: "SHOP", openSunday: false, statusType: "off", closedDays: [0], lat: 35.157200, lng: 129.064500, googleReviews: 120, img: "./images/shop_09.jpg", name: { ko: "크레타 (CRETA)", en: "CRETA", "zh-CN": "CRETA", "zh-TW": "CRETA", ja: "クレタ" }, addr: { ko: "부산 부산진구 서전로47번길 27", en: "27 Seojeon-ro 47beon-gil", "zh-CN": "西田路47弄27", "zh-TW": "西田路47弄27", ja: "西田路47番キル27" }, hours: { ko: "12:00 ~ 19:00", en: "12:00–19:00", "zh-CN": "12:00–19:00", "zh-TW": "12:00–19:00", ja: "12:00〜19:00" }, closed: { ko: "일요일 휴무", en: "Sun closed", "zh-CN": "周日休", "zh-TW": "週日休", ja: "日曜定休" }, desc: { ko: "서적·라이프스타일 편집 공간입니다.", en: "Book shop.", "zh-CN": "书店。", "zh-TW": "書店。", ja: "書店です。" } },
-      { id: "things-of-note", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.156800, lng: 129.066300, googleReviews: 140, img: "./images/shop_10.jpg", name: { ko: "띵스오브노트 전포점", en: "Things of Note Jeonpo", "zh-CN": "Things of Note", "zh-TW": "Things of Note", ja: "シングスオブノート" }, addr: { ko: "부산 부산진구 서전로58번길 6", en: "6 Seojeon-ro 58beon-gil", "zh-CN": "西田路58弄6", "zh-TW": "西田路58弄6", ja: "西田路58番キル6" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "노트·문구 편집숍입니다.", en: "Stationery.", "zh-CN": "文具。", "zh-TW": "文具。", ja: "文具。" } },
-      { id: "ete-objet", cat: "SHOP", openSunday: true, statusType: "off", closedDays: [1], lat: 35.154100, lng: 129.067200, googleReviews: 110, img: "./images/shop_11.jpg", name: { ko: "에떼 오브제 (ETE OBJET)", en: "ETE OBJET", "zh-CN": "ETE OBJET", "zh-TW": "ETE OBJET", ja: "エテオブジェ" }, addr: { ko: "부산 부산진구 동성로 29-1", en: "29-1 Dongseong-ro", "zh-CN": "东成路29-1", "zh-TW": "東成路29-1", ja: "東成路29-1" }, hours: { ko: "12:00 ~ 19:00", en: "12:00–19:00", "zh-CN": "12:00–19:00", "zh-TW": "12:00–19:00", ja: "12:00〜19:00" }, closed: { ko: "월요일 휴무", en: "Mon closed", "zh-CN": "周一休", "zh-TW": "週一休", ja: "月曜定休" }, desc: { ko: "테이블웨어·세라믹 숍입니다.", en: "Tableware.", "zh-CN": "餐具。", "zh-TW": "餐具。", ja: "食器。" } },
-      { id: "noclaim-jeonpo", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.157600, lng: 129.067400, googleReviews: 135, img: "./images/shop_12.jpg", name: { ko: "노클레임 (NOCLAIM)", en: "NOCLAIM", "zh-CN": "NOCLAIM", "zh-TW": "NOCLAIM", ja: "ノークレーム" }, addr: { ko: "부산 부산진구 동성로 71", en: "71 Dongseong-ro", "zh-CN": "东成路71", "zh-TW": "東成路71", ja: "東成路71" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "패션 편집숍입니다.", en: "Fashion.", "zh-CN": "服饰。", "zh-TW": "服飾。", ja: "服飾。" } },
-      { id: "poset-jeonpo", cat: "SHOP", openSunday: true, statusType: "off", closedDays: [1], lat: 35.158800, lng: 129.064100, googleReviews: 160, img: "./images/shop_13.jpg", name: { ko: "포셋 전포 (POSET)", en: "POSET Jeonpo", "zh-CN": "POSET", "zh-TW": "POSET", ja: "ポセット" }, addr: { ko: "부산 부산진구 전포대로223번길 20", en: "20 Jeonpo-daero 223beon-gil", "zh-CN": "田浦大路223弄20", "zh-TW": "田浦大路223弄20", ja: "田浦大路223番キル20" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "월요일 휴무", en: "Mon closed", "zh-CN": "周一休", "zh-TW": "週一休", ja: "月曜定休" }, desc: { ko: "엽서 전문점입니다.", en: "Postcards.", "zh-CN": "明信片。", "zh-TW": "明信片。", ja: "絵葉書。" } },
-      { id: "madeby-seomyeon", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.157300, lng: 129.063200, googleReviews: 210, img: "./images/shop_14.jpg", name: { ko: "메이드바이 서면 (made by)", en: "made by Seomyeon", "zh-CN": "made by", "zh-TW": "made by", ja: "メイドバイ" }, addr: { ko: "부산 부산진구 전포대로199번길 34", en: "34 Jeonpo-daero 199beon-gil", "zh-CN": "田浦大路199弄34", "zh-TW": "田浦大路199弄34", ja: "田浦大路199番キル34" }, hours: { ko: "11:00 ~ 22:00", en: "11:00–22:00", "zh-CN": "11:00–22:00", "zh-TW": "11:00–22:00", ja: "11:00〜22:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "스티커·굿즈 소품숍입니다.", en: "Stickers.", "zh-CN": "贴纸。", "zh-TW": "貼紙。", ja: "雑貨。" } },
-      { id: "twin-etoile", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.157900, lng: 129.064900, googleReviews: 185, img: "./images/shop_15.jpg", name: { ko: "트윈에뚜왈 (Twin Etoile)", en: "Twin Etoile", "zh-CN": "Twin Etoile", "zh-TW": "Twin Etoile", ja: "ツインエトワール" }, addr: { ko: "부산 부산진구 전포동 676-30", en: "676-30 Jeonpo-dong", "zh-CN": "田浦洞676-30", "zh-TW": "田浦洞676-30", ja: "田浦洞676-30" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "리빙 소품 상점입니다.", en: "Lifestyle.", "zh-CN": "杂货。", "zh-TW": "雜貨。", ja: "雑貨。" } },
-      { id: "jeonpo-indie-books", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [1], lat: 35.158500, lng: 129.065500, googleReviews: 150, img: "./images/shop_16.jpg", name: { ko: "전포 독립출판·아트북 산책길", en: "Jeonpo Indie Book Alley", "zh-CN": "田浦独立书店巷", "zh-TW": "田浦獨立書店巷", ja: "田浦書店通り" }, addr: { ko: "부산 부산진구 서전로37번길·47번길", en: "Seojeon-ro 37/47beon-gil", "zh-CN": "西田路37/47弄", "zh-TW": "西田路37/47弄", ja: "西田路37/47番キル" }, hours: { ko: "매장별 상이", en: "Varies", "zh-CN": "依书店", "zh-TW": "依書店", ja: "店舗別" }, closed: { ko: "월·화 휴무 다수", en: "Many Mon/Tue", "zh-CN": "多周一/周二", "zh-TW": "多週一/週二", ja: "月・火多め" }, desc: { ko: "독립출판·사진집 골목입니다.", en: "Indie books.", "zh-CN": "书店巷。", "zh-TW": "書店巷。", ja: "書店。" } }
+      { id: "lotte-dept", cat: "DEPT", openSunday: true, statusType: "warn", closedDays: [1], lat: 35.156790, lng: 129.056416, googleReviews: 5200, name: { ko: "롯데백화점 부산본점", en: "Lotte Department Store Busan Main", "zh-CN": "乐天百货 釜山总店", "zh-TW": "樂天百貨 釜山總店", ja: "ロッテ百貨店 釜山本店" }, addr: { ko: "부산 부산진구 가야대로 772", en: "772 Gaya-daero", "zh-CN": "伽倻大路772", "zh-TW": "伽倻大路772", ja: "伽倻大路772" }, hours: { ko: "10:30 ~ 20:00", en: "10:30–20:00", "zh-CN": "10:30–20:00", "zh-TW": "10:30–20:00", ja: "10:30〜20:00" }, closed: { ko: "월 1회 월요일 정기휴점", en: "1 Mon/month", "zh-CN": "每月1次周一公休", "zh-TW": "每月1次週一公休", ja: "月1回月曜定休" }, desc: { ko: "면세·화장품·패션·기념품 쇼핑이 편리한 서면 대표 백화점입니다.", en: "Main Seomyeon mall.", "zh-CN": "西面核心百货。", "zh-TW": "西面核心百貨。", ja: "西面の主力百貨店です。" } },
+      { id: "traders-seomyeon", cat: "WAREHOUSE", openSunday: true, statusType: "off", closedDays: [1], lat: 35.164900, lng: 129.054800, googleReviews: 1900, name: { ko: "트레이더스 홀세일 클럽 서면점", en: "Traders Wholesale Club Seomyeon", "zh-CN": "Traders 西面店", "zh-TW": "Traders 西面店", ja: "トレーダース 西面店" }, addr: { ko: "부산 부산진구 중앙대로 889", en: "889 Jungang-daero", "zh-CN": "中央大路889", "zh-TW": "中央大路889", ja: "中央大路889" }, hours: { ko: "10:00 ~ 23:00", en: "10:00–23:00", "zh-CN": "10:00–23:00", "zh-TW": "10:00–23:00", ja: "10:00〜23:00" }, closed: { ko: "매월 둘째·넷째 월요일 휴무", en: "2nd & 4th Mon", "zh-CN": "第2、4周周一休", "zh-TW": "第2、4週一休", ja: "第2・4月曜定休" }, desc: { ko: "대용량 과자·견과·생활용품 창고형 할인매장입니다.", en: "Warehouse club.", "zh-CN": "仓储店。", "zh-TW": "倉儲店。", ja: "倉庫型割引店です。" } },
+      { id: "seomyeon-market", cat: "MARKET", openSunday: false, statusType: "off", closedDays: [0], lat: 35.154500, lng: 129.061600, googleReviews: 680, name: { ko: "서면시장", en: "Seomyeon Market", "zh-CN": "西面传统市场", "zh-TW": "西面傳統市場", ja: "西面市場" }, addr: { ko: "부산 부산진구 서면로 56", en: "56 Seomyeon-ro", "zh-CN": "西面路56", "zh-TW": "西面路56", ja: "西面路56" }, hours: { ko: "07:00 ~ 21:00", en: "07:00–21:00", "zh-CN": "07:00–21:00", "zh-TW": "07:00–21:00", ja: "07:00〜21:00" }, closed: { ko: "매주 일요일 정기휴무", en: "Closed Sundays", "zh-CN": "周日休", "zh-TW": "週日休", ja: "日曜定休" }, desc: { ko: "분식·반찬·식재료 전통시장입니다.", en: "Neighborhood market.", "zh-CN": "传统市场。", "zh-TW": "傳統市場。", ja: "伝統市場です。" } },
+      { id: "bujeon-market", cat: "MARKET", openSunday: true, statusType: "warn", closedDays: [0], lat: 35.161200, lng: 129.063100, googleReviews: 1450, name: { ko: "부전마켓타운(부전시장)", en: "Bujeon Market Town", "zh-CN": "釜田市场城", "zh-TW": "釜田市場城", ja: "釜田マーケットタウン" }, addr: { ko: "부산 부산진구 중앙대로번길 15", en: "15 Jungang-daero-beongil", "zh-CN": "中央大路番街15", "zh-TW": "中央大路番街15", ja: "中央大路番街15" }, hours: { ko: "06:00 ~ 20:00", en: "06:00–20:00", "zh-CN": "06:00–20:00", "zh-TW": "06:00–20:00", ja: "06:00〜20:00" }, closed: { ko: "점포별 상이", en: "Varies", "zh-CN": "依摊位", "zh-TW": "依攤位", ja: "店舗別" }, desc: { ko: "건어물·과일·한과 선물 시장입니다.", en: "Market.", "zh-CN": "市场。", "zh-TW": "市場。", ja: "市場です。" } },
+      { id: "object-seomyeon", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.155312, lng: 129.064470, googleReviews: 720, name: { ko: "오브젝트 서면점", en: "OBJECT Seomyeon", "zh-CN": "OBJECT 西面店", "zh-TW": "OBJECT 西面店", ja: "オブジェクト 西面店" }, addr: { ko: "부산 부산진구 전포대로 203 1층", en: "203 Jeonpo-daero", "zh-CN": "田浦大路203", "zh-TW": "田浦大路203", ja: "田浦大路203" }, hours: { ko: "12:00 ~ 21:00", en: "12:00–21:00", "zh-CN": "12:00–21:00", "zh-TW": "12:00–21:00", ja: "12:00〜21:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "全年无休", "zh-TW": "全年無休", ja: "年中無休" }, desc: { ko: "문구·일러스트 디자인 숍입니다.", en: "Stationery shop.", "zh-CN": "文具店。", "zh-TW": "文具店。", ja: "文具店です。" } },
+      { id: "balansa-jeonpo", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [], lat: 35.160400, lng: 129.064200, googleReviews: 890, name: { ko: "발란사 (BALANSA)", en: "BALANSA Jeonpo", "zh-CN": "BALANSA", "zh-TW": "BALANSA", ja: "バランサ" }, addr: { ko: "부산 부산진구 전포대로255번길 37", en: "37 Jeonpo-daero 255beon-gil", "zh-CN": "田浦大路255弄37", "zh-TW": "田浦大路255弄37", ja: "田浦大路255番キル37" }, hours: { ko: "12:00 ~ 19:00", en: "12:00–19:00", "zh-CN": "12:00–19:00", "zh-TW": "12:00–19:00", ja: "12:00〜19:00" }, closed: { ko: "정기휴무 미고정", en: "Varies", "zh-CN": "不定", "zh-TW": "不定", ja: "不定" }, desc: { ko: "부산 로컬 스트리트 브랜드입니다.", en: "Streetwear.", "zh-CN": "街头品牌。", "zh-TW": "街頭品牌。", ja: "ブランド店です。" } },
+      { id: "objet-sangga", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [], lat: 35.158300, lng: 129.063600, googleReviews: 310, name: { ko: "옵젵상가 서면점", en: "Objet Sangga Seomyeon", "zh-CN": "Objet Sangga", "zh-TW": "Objet Sangga", ja: "オブジェサンガ" }, addr: { ko: "부산 부산진구 전포대로209번길 11", en: "11 Jeonpo-daero 209beon-gil", "zh-CN": "田浦大路209弄11", "zh-TW": "田浦大路209弄11", ja: "田浦大路209番キル11" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "정기휴무 미고정", en: "Varies", "zh-CN": "不定", "zh-TW": "不定", ja: "不定" }, desc: { ko: "소형 오브제·키링 상점입니다.", en: "Gift shop.", "zh-CN": "礼品店。", "zh-TW": "禮品店。", ja: "雑貨店です。" } },
+      { id: "jeonpo-cafe-st", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [1], lat: 35.156300, lng: 129.064800, googleReviews: 2400, name: { ko: "전포 카페거리 소품·편집 골목", en: "Jeonpo Cafe St. Indie Row", "zh-CN": "田浦选物巷", "zh-TW": "田浦選物巷", ja: "田浦雑貨エリア" }, addr: { ko: "부산 부산진구 동천로 92 일대", en: "92 Dongcheon-ro", "zh-CN": "东川路92", "zh-TW": "東川路92", ja: "東川路92" }, hours: { ko: "매장별 상이", en: "Varies", "zh-CN": "依店铺", "zh-TW": "依店鋪", ja: "店舗別" }, closed: { ko: "월·화 휴무 다수", en: "Many Mon/Tue", "zh-CN": "多周一/周二", "zh-TW": "多週一/週二", ja: "月・火多め" }, desc: { ko: "향수·빈티지·편집숍 골목입니다.", en: "Boutique alley.", "zh-CN": "选物街。", "zh-TW": "選物街。", ja: "雑貨街です。" } },
+      { id: "creta-jeonpo", cat: "SHOP", openSunday: false, statusType: "off", closedDays: [0], lat: 35.157200, lng: 129.064500, googleReviews: 120, name: { ko: "크레타 (CRETA)", en: "CRETA", "zh-CN": "CRETA", "zh-TW": "CRETA", ja: "クレタ" }, addr: { ko: "부산 부산진구 서전로47번길 27", en: "27 Seojeon-ro 47beon-gil", "zh-CN": "西田路47弄27", "zh-TW": "西田路47弄27", ja: "西田路47番キル27" }, hours: { ko: "12:00 ~ 19:00", en: "12:00–19:00", "zh-CN": "12:00–19:00", "zh-TW": "12:00–19:00", ja: "12:00〜19:00" }, closed: { ko: "일요일 휴무", en: "Sun closed", "zh-CN": "周日休", "zh-TW": "週日休", ja: "日曜定休" }, desc: { ko: "서적·라이프스타일 편집 공간입니다.", en: "Book shop.", "zh-CN": "书店。", "zh-TW": "書店。", ja: "書店です。" } },
+      { id: "things-of-note", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.156800, lng: 129.066300, googleReviews: 140, name: { ko: "띵스오브노트 전포점", en: "Things of Note Jeonpo", "zh-CN": "Things of Note", "zh-TW": "Things of Note", ja: "シングスオブノート" }, addr: { ko: "부산 부산진구 서전로58번길 6", en: "6 Seojeon-ro 58beon-gil", "zh-CN": "西田路58弄6", "zh-TW": "西田路58弄6", ja: "西田路58番キル6" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "노트·문구 편집숍입니다.", en: "Stationery.", "zh-CN": "文具。", "zh-TW": "文具。", ja: "文具。" } },
+      { id: "ete-objet", cat: "SHOP", openSunday: true, statusType: "off", closedDays: [1], lat: 35.154100, lng: 129.067200, googleReviews: 110, name: { ko: "에떼 오브제 (ETE OBJET)", en: "ETE OBJET", "zh-CN": "ETE OBJET", "zh-TW": "ETE OBJET", ja: "エテオブジェ" }, addr: { ko: "부산 부산진구 동성로 29-1", en: "29-1 Dongseong-ro", "zh-CN": "东成路29-1", "zh-TW": "東成路29-1", ja: "東成路29-1" }, hours: { ko: "12:00 ~ 19:00", en: "12:00–19:00", "zh-CN": "12:00–19:00", "zh-TW": "12:00–19:00", ja: "12:00〜19:00" }, closed: { ko: "월요일 휴무", en: "Mon closed", "zh-CN": "周一休", "zh-TW": "週一休", ja: "月曜定休" }, desc: { ko: "테이블웨어·세라믹 숍입니다.", en: "Tableware.", "zh-CN": "餐具。", "zh-TW": "餐具。", ja: "食器。" } },
+      { id: "noclaim-jeonpo", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.157600, lng: 129.067400, googleReviews: 135, name: { ko: "노클레임 (NOCLAIM)", en: "NOCLAIM", "zh-CN": "NOCLAIM", "zh-TW": "NOCLAIM", ja: "ノークレーム" }, addr: { ko: "부산 부산진구 동성로 71", en: "71 Dongseong-ro", "zh-CN": "东成路71", "zh-TW": "東成路71", ja: "東成路71" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "패션 편집숍입니다.", en: "Fashion.", "zh-CN": "服饰。", "zh-TW": "服飾。", ja: "服飾。" } },
+      { id: "poset-jeonpo", cat: "SHOP", openSunday: true, statusType: "off", closedDays: [1], lat: 35.158800, lng: 129.064100, googleReviews: 160, name: { ko: "포셋 전포 (POSET)", en: "POSET Jeonpo", "zh-CN": "POSET", "zh-TW": "POSET", ja: "ポセット" }, addr: { ko: "부산 부산진구 전포대로223번길 20", en: "20 Jeonpo-daero 223beon-gil", "zh-CN": "田浦大路223弄20", "zh-TW": "田浦大路223弄20", ja: "田浦大路223番キル20" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "월요일 휴무", en: "Mon closed", "zh-CN": "周一休", "zh-TW": "週一休", ja: "月曜定休" }, desc: { ko: "엽서 전문점입니다.", en: "Postcards.", "zh-CN": "明信片。", "zh-TW": "明信片。", ja: "絵葉書。" } },
+      { id: "madeby-seomyeon", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.157300, lng: 129.063200, googleReviews: 210, name: { ko: "메이드바이 서면 (made by)", en: "made by Seomyeon", "zh-CN": "made by", "zh-TW": "made by", ja: "メイドバイ" }, addr: { ko: "부산 부산진구 전포대로199번길 34", en: "34 Jeonpo-daero 199beon-gil", "zh-CN": "田浦大路199弄34", "zh-TW": "田浦大路199弄34", ja: "田浦大路199番キル34" }, hours: { ko: "11:00 ~ 22:00", en: "11:00–22:00", "zh-CN": "11:00–22:00", "zh-TW": "11:00–22:00", ja: "11:00〜22:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "스티커·굿즈 소품숍입니다.", en: "Stickers.", "zh-CN": "贴纸。", "zh-TW": "貼紙。", ja: "雑貨。" } },
+      { id: "twin-etoile", cat: "SHOP", openSunday: true, statusType: "open", closedDays: [], lat: 35.157900, lng: 129.064900, googleReviews: 185, name: { ko: "트윈에뚜왈 (Twin Etoile)", en: "Twin Etoile", "zh-CN": "Twin Etoile", "zh-TW": "Twin Etoile", ja: "ツインエトワール" }, addr: { ko: "부산 부산진구 전포동 676-30", en: "676-30 Jeonpo-dong", "zh-CN": "田浦洞676-30", "zh-TW": "田浦洞676-30", ja: "田浦洞676-30" }, hours: { ko: "12:00 ~ 20:00", en: "12:00–20:00", "zh-CN": "12:00–20:00", "zh-TW": "12:00–20:00", ja: "12:00〜20:00" }, closed: { ko: "연중무휴", en: "Open daily", "zh-CN": "无休", "zh-TW": "無休", ja: "無休" }, desc: { ko: "리빙 소품 상점입니다.", en: "Lifestyle.", "zh-CN": "杂货。", "zh-TW": "雜貨。", ja: "雑貨。" } },
+      { id: "jeonpo-indie-books", cat: "SHOP", openSunday: true, statusType: "warn", closedDays: [1], lat: 35.158500, lng: 129.065500, googleReviews: 150, name: { ko: "전포 독립출판·아트북 산책길", en: "Jeonpo Indie Book Alley", "zh-CN": "田浦独立书店巷", "zh-TW": "田浦獨立書店巷", ja: "田浦書店通り" }, addr: { ko: "부산 부산진구 서전로37번길·47번길", en: "Seojeon-ro 37/47beon-gil", "zh-CN": "西田路37/47弄", "zh-TW": "西田路37/47弄", ja: "西田路37/47番キル" }, hours: { ko: "매장별 상이", en: "Varies", "zh-CN": "依书店", "zh-TW": "依書店", ja: "店舗別" }, closed: { ko: "월·화 휴무 다수", en: "Many Mon/Tue", "zh-CN": "多周一/周二", "zh-TW": "多週一/週二", ja: "月・火多め" }, desc: { ko: "독립출판·사진집 골목입니다.", en: "Indie books.", "zh-CN": "书店巷。", "zh-TW": "書店巷。", ja: "書店。" } }
     ];
 
     function loadCoords() {
       const stay = { ...DEFAULT_STAY };
-      const spots = DEFAULT_SPOTS.map((s) => ({ ...s }));
+      const spots = DEFAULT_SPOTS.map((s) => ({ ...s, img: SHOP_PHOTO_MAP[s.id] || "" }));
       try {
         const saved = JSON.parse(localStorage.getItem(COORD_STORAGE_KEY) || "null");
         if (saved?.STAY) { stay.lat = saved.STAY.lat; stay.lng = saved.STAY.lng; }
@@ -457,13 +479,19 @@
 
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = "";
-      list.forEach((spot) => {
+      list.forEach((spot, idx) => {
         const title = spot.name[currentLang] || spot.name.ko;
         const w = getWalk(spot);
+        const photoFile = spot.img || makeCardArtwork(spot, idx);
+        const badgeFile = (SHOP_PHOTO_MAP[spot.id] || "").replace("./images/", "") || "SVG";
         const card = document.createElement("article");
         card.className = "card" + (spot.id === activeId ? " active" : "");
         card.innerHTML = `
-          <div class="card-img-wrap"><img src="${spot.img}" alt="${title}" loading="lazy" /><span class="badge-cat">${spot.cat}</span></div>
+          <div class="card-img-wrap">
+            <img src="${photoFile}" alt="${title}" loading="lazy" />
+            <span class="badge-cat">${spot.cat}</span>
+            <span class="badge-photo">${badgeFile}</span>
+          </div>
           <div class="card-body">
             <h2 class="card-title">${title}</h2>
             <div class="meta-row"><span class="pill walk">🚶 ${w.mins}분 (${w.text})</span><span class="pill">${spot.lat.toFixed(6)}, ${spot.lng.toFixed(6)}</span></div>
@@ -476,7 +504,11 @@
               <button class="btn edit-this" type="button">좌표 수정</button>
             </div>
           </div>`;
-        card.querySelector("img").onerror = function () { this.style.display = "none"; };
+        const img = card.querySelector("img");
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = makeCardArtwork(spot, idx);
+        };
         card.querySelector(".edit-this").addEventListener("click", () => {
           document.getElementById("coordDrawer").classList.add("open");
           document.getElementById("coordTargetSelect").value = spot.id;
