@@ -22,6 +22,11 @@
       --open-ink: #245c44;
       --warn-bg: #f7efe0;
       --warn-ink: #85581b;
+      --stay-bg: #1f3a5f;
+      --naver-bg: #03c75a;
+      --naver-dark: #02a94c;
+      --google-bg: #1a73e8;
+      --google-dark: #1557b0;
     }
     * { box-sizing: border-box; }
     body {
@@ -238,8 +243,29 @@
       font-size: 11px;
       cursor: pointer;
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn.route {
+      background: var(--naver-bg);
+      border-color: var(--naver-dark);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn.route:hover {
+      background: var(--naver-dark);
+    }
+    .btn.google {
+      background: var(--google-bg);
+      border-color: var(--google-dark);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn.google:hover {
+      background: var(--google-dark);
+    }
     .map-panel {
       position: sticky;
       top: 122px;
@@ -249,8 +275,43 @@
       border-radius: 14px;
       overflow: hidden;
       background: var(--surface);
+      display: flex;
+      flex-direction: column;
     }
-    #map { width: 100%; height: 100%; }
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #faf7f2;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .stay-pill-btn {
+      border: 1px solid var(--stay-bg);
+      background: var(--stay-bg);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #map { flex: 1; width: 100%; min-height: 280px; }
+    .stay-pin {
+      background: var(--stay-bg);
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+      transform: translate(-50%, -50%);
+    }
     .toast {
       position: fixed;
       bottom: 20px;
@@ -269,7 +330,7 @@
     .toast.show { opacity: 1; }
     @media (max-width: 960px) {
       .layout { grid-template-columns: 1fr; }
-      .map-panel { position: static; height: 340px; }
+      .map-panel { position: static; height: 380px; }
     }
   </style>
 </head>
@@ -317,13 +378,46 @@
 
   <main class="layout">
     <section class="cards" id="cardsGrid"></section>
-    <aside class="map-panel"><div id="map"></div></aside>
+    <aside class="map-panel">
+      <div class="map-toolbar">
+        <span id="mapStatusText">고정 핀: 라온스테이 서면 (부산진구 부전동 156-51 인근)</span>
+        <button type="button" class="stay-pill-btn" id="centerStayBtn">라온스테이 중심으로</button>
+      </div>
+      <div id="map"></div>
+    </aside>
   </main>
 
   <div id="toast" class="toast"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    const LAONSTAY = {
+      lat: 35.1575,
+      lng: 129.0592,
+      routeLabelKo: "라온스테이 서면",
+      name: {
+        ko: "라온스테이 서면 (고정 숙소)",
+        en: "LAONSTAY Seomyeon (Fixed Stay)",
+        "zh-CN": "釜山莱恩住宿 西面店（固定住宿）",
+        "zh-TW": "釜山萊恩住宿 西面店（固定住宿）",
+        ja: "ラオンステイ西面（固定宿）"
+      },
+      pin: {
+        ko: "★ 라온스테이",
+        en: "★ LAONSTAY",
+        "zh-CN": "★ 莱恩住宿",
+        "zh-TW": "★ 萊恩住宿",
+        ja: "★ ラオンステイ"
+      },
+      addr: {
+        ko: "부산 부산진구 부전동 156-51",
+        en: "Near Bujeon-dong 156-51, Busanjin-gu, Busan (Seomyeon Sta. Exit 4)",
+        "zh-CN": "釜山镇区釜田洞 156-51 一带（西面站4号口附近）",
+        "zh-TW": "釜山鎮區釜田洞 156-51 一帶（西面站4號出口附近）",
+        ja: "釜山鎮区釜田洞 156-51 一帯（西面駅4番出口付近）"
+      }
+    };
+
     const I18N = {
       ko: {
         title: "서면 · 전포 쇼핑 & 특색 상점 가이드",
@@ -337,11 +431,14 @@
         all: "전체 (16)", dept: "백화점", wh: "할인·창고형", mkt: "전통시장", shop: "편집숍·독립서점", sun: "일요일 영업",
         sort100: "Google 100+ 정렬", searchPh: "상점명, 휴무일, 주소 검색",
         reviews: "Google 리뷰", hours: "영업시간", closedLabel: "휴무일", access: "도보·대중교통",
-        copyName: "검색어 복사", copyAddr: "주소 복사", naver: "네이버지도", webSearch: "웹 검색",
+        copyName: "검색어 복사", copyAddr: "주소 복사", naver: "네이버지도", naverRoute: "숙소 출발 길찾기", googlePlace: "구글지도 보기", webSearch: "웹 검색",
         copied: "클립보드에 복사되었습니다.",
         kakaoBanner: "카카오톡 인앱 브라우저에서는 지도 앱 실행이 제한될 수 있습니다.",
         openExternal: "외부 브라우저로 열기",
         statusOpen: "영업 예정", statusWarn: "변동 확인", statusOff: "정기휴무 유의",
+        mapStatus: "고정 핀: 라온스테이 서면 (부전동 156-51 인근)",
+        centerStay: "라온스테이 중심으로",
+        distPrefix: "숙소 직선",
         catLabels: { DEPT: "백화점", WAREHOUSE: "할인·창고형", MARKET: "전통시장", SHOP: "편집숍·독립서점" }
       },
       en: {
@@ -356,11 +453,14 @@
         all: "All (16)", dept: "Dept. Stores", wh: "Warehouse", mkt: "Markets", shop: "Select & Bookstores", sun: "Open Sundays",
         sort100: "Google 100+ Sort", searchPh: "Search name, closed day, address",
         reviews: "Google Reviews", hours: "Hours", closedLabel: "Closed", access: "Walk / Transit",
-        copyName: "Copy Query", copyAddr: "Copy Address", naver: "Naver Map", webSearch: "Web Search",
+        copyName: "Copy Query", copyAddr: "Copy Address", naver: "Naver Map", naverRoute: "Directions from Stay", googlePlace: "Google Maps", webSearch: "Web Search",
         copied: "Copied to clipboard.",
         kakaoBanner: "Map apps may be restricted inside KakaoTalk's in-app browser.",
         openExternal: "Open External",
         statusOpen: "Open", statusWarn: "Verify", statusOff: "Closed Day",
+        mapStatus: "Fixed Pin: LAONSTAY Seomyeon (Bujeon-dong)",
+        centerStay: "Center on LAONSTAY",
+        distPrefix: "From stay",
         catLabels: { DEPT: "Dept. Store", WAREHOUSE: "Warehouse", MARKET: "Market", SHOP: "Select & Bookstore" }
       },
       "zh-CN": {
@@ -375,11 +475,14 @@
         all: "全部 (16)", dept: "百货商场", wh: "折扣仓储", mkt: "传统市场", shop: "买手店·独立书店", sun: "周日营业",
         sort100: "Google 100+ 排序", searchPh: "搜索店名、休息日或地址",
         reviews: "Google 评论", hours: "营业时间", closedLabel: "休息日", access: "步行/公共交通",
-        copyName: "复制搜索词", copyAddr: "复制地址", naver: "Naver 地图", webSearch: "网页搜索",
+        copyName: "复制搜索词", copyAddr: "复制地址", naver: "Naver 地图", naverRoute: "从住宿出发导航", googlePlace: "Google 地图", webSearch: "网页搜索",
         copied: "已复制到剪贴板。",
         kakaoBanner: "在 KakaoTalk 内置浏览器中可能无法正常唤起地图应用。",
         openExternal: "外部浏览器打开",
         statusOpen: "营业", statusWarn: "需核对", statusOff: "有公休",
+        mapStatus: "固定图钉：釜山莱恩住宿 西面店",
+        centerStay: "回到莱恩住宿",
+        distPrefix: "距住宿",
         catLabels: { DEPT: "百货商场", WAREHOUSE: "折扣仓储", MARKET: "传统市场", SHOP: "买手店·书店" }
       },
       "zh-TW": {
@@ -394,11 +497,14 @@
         all: "全部 (16)", dept: "百貨商場", wh: "折扣倉儲", mkt: "傳統市場", shop: "選物店·獨立書店", sun: "週日營業",
         sort100: "Google 100+ 排序", searchPh: "搜尋店名、公休日或地址",
         reviews: "Google 評論", hours: "營業時間", closedLabel: "公休日", access: "步行/大眾運輸",
-        copyName: "複製搜尋詞", copyAddr: "複製地址", naver: "Naver 地圖", webSearch: "網頁搜尋",
+        copyName: "複製搜尋詞", copyAddr: "複製地址", naver: "Naver 地圖", naverRoute: "從住宿出發導航", googlePlace: "Google 地圖", webSearch: "網頁搜尋",
         copied: "已複製到剪貼簿。",
         kakaoBanner: "在 KakaoTalk 內建瀏覽器中可能無法正常開啟地圖 App。",
         openExternal: "外部瀏覽器開啟",
         statusOpen: "營業", statusWarn: "需核對", statusOff: "有公休",
+        mapStatus: "固定圖釘：釜山萊恩住宿 西面店",
+        centerStay: "回到萊恩住宿",
+        distPrefix: "距住宿",
         catLabels: { DEPT: "百貨商場", WAREHOUSE: "折扣倉儲", MARKET: "傳統市場", SHOP: "選物店·書店" }
       },
       ja: {
@@ -413,11 +519,14 @@
         all: "すべて (16)", dept: "百貨店", wh: "倉庫・割引", mkt: "伝統市場", shop: "セレクト・独立書店", sun: "日曜営業",
         sort100: "Google 100+ 並び替え", searchPh: "店名・定休日・住所検索",
         reviews: "Googleレビュー", hours: "営業時間", closedLabel: "定休日", access: "徒歩・公共交通",
-        copyName: "検索語コピー", copyAddr: "住所コピー", naver: "Naverマップ", webSearch: "Web検索",
+        copyName: "検索語コピー", copyAddr: "住所コピー", naver: "Naverマップ", naverRoute: "宿からルート案内", googlePlace: "Googleマップ", webSearch: "Web検索",
         copied: "クリップボードにコピーしました。",
         kakaoBanner: "カカオトーク内ブラウザでは地図アプリ起動が制限される場合があります。",
         openExternal: "外部ブラウザで開く",
         statusOpen: "営業", statusWarn: "要確認", statusOff: "定休あり",
+        mapStatus: "固定ピン：ラオンステイ西面（釜田洞）",
+        centerStay: "宿を中心に表示",
+        distPrefix: "宿から直線",
         catLabels: { DEPT: "百貨店", WAREHOUSE: "倉庫・割引", MARKET: "伝統市場", SHOP: "セレクト・書店" }
       }
     };
@@ -592,9 +701,71 @@
     let searchQuery = "";
     let activeId = null;
 
-    const map = L.map("map").setView([35.1580, 129.0630], 15);
+    const map = L.map("map").setView([LAONSTAY.lat, LAONSTAY.lng], 15);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
-    const markers = {};
+
+    const stayLayer = L.layerGroup().addTo(map);
+    const spotMarkers = {};
+    let guideLine = null;
+
+    function getDistanceMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function formatDistance(meters) {
+      return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${meters} m`;
+    }
+
+    function renderFixedStayPin() {
+      const t = I18N[currentLang];
+      stayLayer.clearLayers();
+      const pinIcon = L.divIcon({
+        className: "",
+        html: `<div class="stay-pin">${LAONSTAY.pin[currentLang] || LAONSTAY.pin.ko}</div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+      const stayMarker = L.marker([LAONSTAY.lat, LAONSTAY.lng], {
+        icon: pinIcon,
+        zIndexOffset: 1000
+      }).addTo(stayLayer);
+      stayMarker.bindPopup(
+        `<strong>${LAONSTAY.name[currentLang] || LAONSTAY.name.ko}</strong><br/>${LAONSTAY.addr[currentLang] || LAONSTAY.addr.ko}`
+      );
+      L.circle([LAONSTAY.lat, LAONSTAY.lng], {
+        radius: 500,
+        color: "#1f3a5f",
+        weight: 1,
+        dashArray: "4 4",
+        fillColor: "#1f3a5f",
+        fillOpacity: 0.05,
+        interactive: false
+      }).addTo(stayLayer);
+      document.getElementById("mapStatusText").textContent = t.mapStatus;
+      document.getElementById("centerStayBtn").textContent = t.centerStay;
+    }
+
+    function updateGuideLine(spot) {
+      if (guideLine) {
+        map.removeLayer(guideLine);
+        guideLine = null;
+      }
+      if (!spot) return;
+      guideLine = L.polyline(
+        [
+          [LAONSTAY.lat, LAONSTAY.lng],
+          [spot.lat, spot.lng]
+        ],
+        { color: "#b85d3b", weight: 2.5, dashArray: "6 6", opacity: 0.85 }
+      ).addTo(map);
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -628,8 +799,26 @@
       location.href = "kakaotalk://web/openurl?url=" + encodeURIComponent(location.href);
     });
 
+    document.getElementById("centerStayBtn").addEventListener("click", () => {
+      activeId = null;
+      updateGuideLine(null);
+      map.setView([LAONSTAY.lat, LAONSTAY.lng], 15);
+      render();
+    });
+
     function buildNaverMapUrl(spot) {
       return `https://map.naver.com/v5/search/${encodeURIComponent(spot.name.ko + " " + spot.addr.ko)}`;
+    }
+
+    function buildNaverDirectionsUrl(spot) {
+      const startPart = `${LAONSTAY.lng},${LAONSTAY.lat},${encodeURIComponent(LAONSTAY.routeLabelKo)},,PLACE_POI`;
+      const goalPart = `${spot.lng},${spot.lat},${encodeURIComponent(spot.name.ko)},,PLACE_POI`;
+      return `https://map.naver.com/p/directions/${startPart}/${goalPart}/-/walk?c=15.00,0,0,0,dh`;
+    }
+
+    function buildGoogleMapsPlaceUrl(spot) {
+      const query = `${spot.name.ko} ${spot.addr.ko}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
     }
 
     function buildWebSearchUrl(spot) {
@@ -672,6 +861,8 @@
     function render() {
       applyI18n();
       syncFilterStates();
+      renderFixedStayPin();
+
       const t = I18N[currentLang];
       const q = searchQuery.trim().toLowerCase();
 
@@ -695,7 +886,9 @@
 
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = "";
-      Object.values(markers).forEach((m) => map.removeLayer(m));
+      Object.values(spotMarkers).forEach((m) => map.removeLayer(m));
+
+      let selectedSpot = null;
 
       list.forEach((spot) => {
         const title = spot.name[currentLang] || spot.name.ko;
@@ -704,6 +897,9 @@
         const closed = spot.closed[currentLang] || spot.closed.ko;
         const access = spot.access[currentLang] || spot.access.ko;
         const desc = spot.desc[currentLang] || spot.desc.ko;
+        const distLabel = formatDistance(getDistanceMeters(LAONSTAY.lat, LAONSTAY.lng, spot.lat, spot.lng));
+
+        if (spot.id === activeId) selectedSpot = spot;
 
         const statusText = spot.statusType === "open" ? t.statusOpen : spot.statusType === "off" ? t.statusOff : t.statusWarn;
         const card = document.createElement("article");
@@ -719,15 +915,18 @@
             <div class="meta-row">
               <span class="pill">${t.reviews} ${spot.googleReviews.toLocaleString()}+</span>
               <span class="pill">${t.access}: ${access}</span>
+              <span class="pill">${t.distPrefix} ${distLabel}</span>
             </div>
             <div class="closed-box"><strong>${t.closedLabel}:</strong> ${closed}</div>
             <p class="desc">${desc}</p>
             <div class="info-line">📍 ${addr}</div>
             <div class="info-line">🕒 ${t.hours}: ${hours}</div>
             <div class="actions">
-              <button class="btn copy-name">${t.copyName}</button>
-              <button class="btn copy-addr">${t.copyAddr}</button>
+              <a class="btn route" href="${buildNaverDirectionsUrl(spot)}" target="_blank" rel="noopener">${t.naverRoute}</a>
+              <a class="btn google" href="${buildGoogleMapsPlaceUrl(spot)}" target="_blank" rel="noopener">${t.googlePlace}</a>
               <a class="btn primary" href="${buildNaverMapUrl(spot)}" target="_blank" rel="noopener">${t.naver}</a>
+              <button class="btn copy-name" type="button">${t.copyName}</button>
+              <button class="btn copy-addr" type="button">${t.copyAddr}</button>
               <a class="btn" href="${buildWebSearchUrl(spot)}" target="_blank" rel="noopener">${t.webSearch}</a>
             </div>
           </div>
@@ -736,17 +935,24 @@
           if (e.target.closest("a,button")) return;
           activeId = spot.id;
           map.setView([spot.lat, spot.lng], 16);
-          markers[spot.id]?.openPopup();
+          spotMarkers[spot.id]?.openPopup();
           render();
         });
         card.querySelector(".copy-name").addEventListener("click", () => copyText(title));
         card.querySelector(".copy-addr").addEventListener("click", () => copyText(addr));
         grid.appendChild(card);
 
-        const marker = L.marker([spot.lat, spot.lng]).addTo(map).bindPopup(`<strong>${title}</strong><br/>${t.closedLabel}: ${closed}`);
-        marker.on("click", () => { activeId = spot.id; render(); });
-        markers[spot.id] = marker;
+        const marker = L.marker([spot.lat, spot.lng]).addTo(map).bindPopup(
+          `<strong>${title}</strong><br/>${t.distPrefix}: ${distLabel}<br/>${t.closedLabel}: ${closed}<br/><a href="${buildNaverDirectionsUrl(spot)}" target="_blank" rel="noopener">${t.naverRoute} ↗</a> · <a href="${buildGoogleMapsPlaceUrl(spot)}" target="_blank" rel="noopener">${t.googlePlace} ↗</a>`
+        );
+        marker.on("click", () => {
+          activeId = spot.id;
+          render();
+        });
+        spotMarkers[spot.id] = marker;
       });
+
+      updateGuideLine(selectedSpot);
     }
 
     document.getElementById("langBar").addEventListener("click", (e) => {
