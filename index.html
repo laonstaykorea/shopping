@@ -320,7 +320,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // PC와 모바일 모든 기기에서 동일하게 적용되는 단일 고정 좌표
     const LAONSTAY = Object.freeze({
       lat: 35.157800,
       lng: 129.060400,
@@ -348,6 +347,7 @@
       }
     });
 
+    // 실제 파일명이 다를 경우 이 맵의 값만 수정하세요.
     const SHOP_PHOTO_MAP = Object.freeze({
       "lotte-dept": "./images/shop_01.jpg",
       "traders-seomyeon": "./images/shop_02.jpg",
@@ -476,6 +476,28 @@
       }
     };
 
+    const PHOTO_FOLDERS = ["./images", "./img", "."];
+    const PHOTO_EXTS = ["jpg", "jpeg", "png", "webp", "JPG", "PNG", "WEBP"];
+
+    function getPhotoCandidates(spot, index) {
+      const mapped = SHOP_PHOTO_MAP[spot.id];
+      const num2 = String(index + 1).padStart(2, "0");
+      const num1 = String(index + 1);
+      const list = [];
+      if (mapped) list.push(mapped);
+
+      for (const folder of PHOTO_FOLDERS) {
+        for (const ext of PHOTO_EXTS) {
+          list.push(`${folder}/shop_${num2}.${ext}`);
+          list.push(`${folder}/shop_${num1}.${ext}`);
+          list.push(`${folder}/${num2}.${ext}`);
+          list.push(`${folder}/${num1}.${ext}`);
+          list.push(`${folder}/${spot.id}.${ext}`);
+        }
+      }
+      return [...new Set(list)];
+    }
+
     function makeCardArtwork(spot, index) {
       const theme = CAT_THEME[spot.cat] || CAT_THEME.SHOP;
       const title = String(spot.name.ko || "").replace(/[<>&"]/g, "").slice(0, 18);
@@ -578,13 +600,13 @@
         const w = getWalk(spot);
         const walkSummary = `${t.walkPrefix} ${w.mins}${t.minUnit} (${w.text})`;
         const statusText = spot.statusType === "open" ? t.statusOpen : spot.statusType === "off" ? t.statusOff : t.statusWarn;
-        const photoSrc = SHOP_PHOTO_MAP[spot.id] || makeCardArtwork(spot, idx);
+        const candidates = getPhotoCandidates(spot, idx);
 
         const card = document.createElement("article");
         card.className = "card" + (spot.id === activeId ? " active" : "");
         card.innerHTML = `
           <div class="card-img-wrap">
-            <img src="${photoSrc}" alt="${title}" loading="lazy" />
+            <img src="${candidates[0]}" alt="${title}" loading="lazy" />
             <span class="badge-cat">${t.catLabels[spot.cat]}</span>
             <span class="badge-closed ${spot.statusType}">${statusText}</span>
           </div>
@@ -606,8 +628,19 @@
               <button class="btn copy-addr" type="button">${t.copyAddr}</button>
             </div>
           </div>`;
+
         const img = card.querySelector("img");
-        img.onerror = function () { this.onerror = null; this.src = makeCardArtwork(spot, idx); };
+        let tryIdx = 0;
+        img.onerror = function () {
+          tryIdx += 1;
+          if (tryIdx < candidates.length) {
+            this.src = candidates[tryIdx];
+          } else {
+            this.onerror = null;
+            this.src = makeCardArtwork(spot, idx);
+          }
+        };
+
         card.addEventListener("click", (e) => {
           if (e.target.closest("a,button")) return;
           activeId = spot.id;
