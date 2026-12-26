@@ -287,7 +287,7 @@
     const LAONSTAY = {
       lat: 35.157800,
       lng: 129.060400,
-      routeLabelKo: "라온스테이 서면",
+      routeLabelKo: "부전동 156-51",
       addrKo: "부산 부산진구 부전동 156-51"
     };
 
@@ -516,21 +516,22 @@
       return { mins: Math.max(1, Math.round(m / 75)), text: m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m} m` };
     }
 
+    // 전포지점 등 타 지점 POI 간섭 방지를 위해 브랜드명 대신 좌표·도로명 주소만 사용
     function getGoogleStayUrl() {
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${LAONSTAY.routeLabelKo} ${LAONSTAY.addrKo}`)}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${LAONSTAY.lat},${LAONSTAY.lng}`)}`;
     }
 
     function getNaverStayUrl() {
-      return `https://map.naver.com/v5/search/${encodeURIComponent(`${LAONSTAY.routeLabelKo} ${LAONSTAY.addrKo}`)}`;
+      return `https://map.naver.com/v5/search/${encodeURIComponent(LAONSTAY.addrKo)}`;
     }
 
-    function getGoogleSpotAndStayUrl(spot) {
-      const query = `${LAONSTAY.routeLabelKo} (${LAONSTAY.addrKo}) | ${spot.name.ko} (${spot.addr.ko})`;
+    function getGoogleSpotUrl(spot) {
+      const query = `${spot.lat},${spot.lng}`;
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
     }
 
     function getNaverRouteUrl(spot) {
-      return `https://map.naver.com/p/directions/${LAONSTAY.lng},${LAONSTAY.lat},${encodeURIComponent(LAONSTAY.routeLabelKo)},,PLACE_POI/${spot.lng},${spot.lat},${encodeURIComponent(spot.name.ko)},,PLACE_POI/-/walk`;
+      return `https://map.naver.com/p/directions/${LAONSTAY.lng},${LAONSTAY.lat},${encodeURIComponent(LAONSTAY.addrKo)},,ADDRESS/${spot.lng},${spot.lat},${encodeURIComponent(spot.name.ko)},,ADDRESS/-/walk`;
     }
 
     function render() {
@@ -597,7 +598,7 @@
             <div class="info-line">🕒 ${t.hours}: ${spot.hours[currentLang] || spot.hours.ko}</div>
             <div class="actions">
               <a class="btn route" href="${getNaverRouteUrl(spot)}" target="_blank" rel="noopener">${t.naverRoute}</a>
-              <a class="btn google" href="${getGoogleSpotAndStayUrl(spot)}" target="_blank" rel="noopener">${t.googlePlace}</a>
+              <a class="btn google" href="${getGoogleSpotUrl(spot)}" target="_blank" rel="noopener">${t.googlePlace}</a>
             </div>
           </div>`;
 
